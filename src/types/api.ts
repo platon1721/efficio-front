@@ -313,4 +313,6 @@ export interface MyInvitation {
     tenantName: string;
     tenantCode: string;
     tenantRootDepartmentId: string;
+    invitedByName?: string;
+    invitedAt: string;
 }
