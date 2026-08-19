@@ -6,4 +6,8 @@ export const membersApi = {
         const { data } = await api.get<TenantMember[]>(`/tenants/${tenantId}/members`);
         return data;
     },
+
+    inviteByEmail: async (tenantId: string, email: string): Promise<void> => {
+        await api.post(`/tenants/${tenantId}/memberships/invite-by-email`, { email });
+    },
 };

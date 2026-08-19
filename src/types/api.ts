@@ -283,3 +283,34 @@ export interface UpdateRoleRequest {
     description?: string;
     appliesToSubtree: boolean;
 }
+
+
+// ==================== Notifications ====================
+
+export interface Notification {
+    id: string;
+    type: string;
+    title: string;
+    message?: string;
+    link?: string;
+    relatedEntityId?: string;
+    isRead: boolean;
+    createdAt: string;
+}
+
+// ==================== UserLookup ====================
+
+export interface UserLookup {
+    id: string;
+    email: string;
+    firstName?: string;
+    lastName?: string;
+}
+
+// ==================== Invitations ====================
+export interface MyInvitation {
+    tenantId: string;
+    tenantName: string;
+    tenantCode: string;
+    tenantRootDepartmentId: string;
+}

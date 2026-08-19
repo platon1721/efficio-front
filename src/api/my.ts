@@ -1,5 +1,5 @@
 import api from './client';
-import type { MyContext, MyPermissions } from '../types/api';
+import type {MyContext, MyInvitation, MyPermissions} from '../types/api';
 
 export const myApi = {
     getContext: async (): Promise<MyContext> => {
@@ -12,5 +12,16 @@ export const myApi = {
             params: { departmentId },
         });
         return data;
+    },
+
+    getInvitations: async (): Promise<MyInvitation[]> => {
+        const { data } = await api.get<MyInvitation[]>('/my/invitations');
+        return data;
+    },
+    acceptInvitation: async (tenantId: string): Promise<void> => {
+        await api.post(`/my/invitations/${tenantId}/accept`);
+    },
+    declineInvitation: async (tenantId: string): Promise<void> => {
+        await api.post(`/my/invitations/${tenantId}/decline`);
     },
 };

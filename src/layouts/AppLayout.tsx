@@ -2,6 +2,7 @@ import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { LogOut, Building2, LayoutDashboard, Boxes, Key } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../auth/AuthProvider';
+import {NotificationBell} from "../components/notifications/NotificationBell.tsx";
 
 export function AppLayout() {
     const { user, logout } = useAuth();
@@ -83,6 +84,11 @@ export function AppLayout() {
 
             {/* Main content */}
             <main className="flex-1 overflow-auto">
+                {/* Top bar */}
+                <header className="flex h-14 items-center justify-end border-b border-gray-200 bg-white px-6">
+                    <NotificationBell />
+                </header>
+
                 <div className="p-6">
                     <Outlet />
                 </div>

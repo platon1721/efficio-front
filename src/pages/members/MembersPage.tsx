@@ -1,20 +1,24 @@
-import {useParams} from 'react-router-dom';
-import {useQuery} from '@tanstack/react-query';
-import {Users} from 'lucide-react';
-import {tenantsApi} from '../../api/tenants';
-import {membersApi} from '../../api/members';
-import {Breadcrumb} from '../../components/detail';
+import { useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Users, UserPlus } from 'lucide-react';
+import { useState } from 'react';
+import { tenantsApi } from '../../api/tenants';
+import { membersApi } from '../../api/members';
+import { Breadcrumb } from '../../components/detail';
+import { InviteUserModal } from './InviteUserModal';
 
 export function MembersPage() {
-    const {tenantId} = useParams<{ tenantId: string }>();
+    const { tenantId } = useParams<{ tenantId: string }>();
+    const [showInvite, setShowInvite] = useState(false);
+    const queryClient = useQueryClient();
 
-    const {data: tenant} = useQuery({
+    const { data: tenant } = useQuery({
         queryKey: ['tenant', tenantId],
         queryFn: () => tenantsApi.getById(tenantId!),
         enabled: !!tenantId,
     });
 
-    const {data: members, isLoading} = useQuery({
+    const { data: members, isLoading } = useQuery({
         queryKey: ['members', tenantId],
         queryFn: () => membersApi.getByTenant(tenantId!),
         enabled: !!tenantId,
@@ -24,15 +28,24 @@ export function MembersPage() {
         <div className="space-y-6">
             <Breadcrumb
                 items={[
-                    {label: 'Tenants', to: '/tenants'},
-                    {label: tenant?.name ?? '...', to: `/tenants/${tenantId}`},
-                    {label: 'Members'},
+                    { label: 'Tenants', to: '/tenants' },
+                    { label: tenant?.name ?? '...', to: `/tenants/${tenantId}` },
+                    { label: 'Members' },
                 ]}
             />
 
-            <div>
-                <h1 className="text-2xl font-bold text-gray-900">Members</h1>
-                <p className="text-sm text-gray-500">People who belong to this tenant and their roles</p>
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-bold text-gray-900">Members</h1>
+                    <p className="text-sm text-gray-500">People who belong to this tenant and their roles</p>
+                </div>
+                <button
+                    onClick={() => setShowInvite(true)}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                >
+                    <UserPlus className="h-4 w-4" />
+                    Invite user
+                </button>
             </div>
 
             {isLoading ? (
@@ -104,9 +117,20 @@ export function MembersPage() {
                 </div>
             ) : (
                 <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
-                    <Users className="mx-auto h-8 w-8 text-gray-300"/>
+                    <Users className="mx-auto h-8 w-8 text-gray-300" />
                     <p className="mt-2 text-sm text-gray-500">No members yet.</p>
                 </div>
+            )}
+
+            {showInvite && (
+                <InviteUserModal
+                    tenantId={tenantId!}
+                    onClose={() => setShowInvite(false)}
+                    onInvited={() => {
+                        setShowInvite(false);
+                        queryClient.invalidateQueries({ queryKey: ['members', tenantId] });
+                    }}
+                />
             )}
         </div>
     );
