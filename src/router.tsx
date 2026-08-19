@@ -13,6 +13,7 @@ import { PermissionsPage } from './pages/security/PermissionsPage';
 import { DepartmentTypesPage } from './pages/departments/DepartmentTypesPage';
 import { MembersPage } from './pages/members/MembersPage';
 import { RolesPage } from './pages/security/RolesPage';
+import { InvitationsPage } from './pages/invitations/InvitationsPage';
 
 export const router = createBrowserRouter([
     // Public routes
@@ -42,6 +43,8 @@ export const router = createBrowserRouter([
                     { path: '/tenants/:tenantId/members', element: <MembersPage /> },
                     // Roles
                     { path: '/tenants/:tenantId/departments/:departmentId/roles', element: <RolesPage /> },
+                    // Invitations
+                    { path: '/invitations', element: <InvitationsPage /> },
                 ],
             },
         ],
