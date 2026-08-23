@@ -3,7 +3,6 @@ import type {
     Tenant,
     CreateTenantRequest,
     UpdateTenantRequest,
-    UserTenantMembership,
 } from '../types/api';
 
 export const tenantsApi = {
@@ -34,12 +33,5 @@ export const tenantsApi = {
 
     delete: async (id: string): Promise<void> => {
         await api.delete(`/Tenants/${id}`);
-    },
-};
-
-export const myApi = {
-    getMemberships: async (): Promise<UserTenantMembership[]> => {
-        const response = await api.get<UserTenantMembership[]>('/my/memberships');
-        return response.data;
     },
 };

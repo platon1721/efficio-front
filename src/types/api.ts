@@ -238,6 +238,15 @@ export interface MyPermissions {
     permissions: string[];
 }
 
+export interface MyInvitation {
+    tenantId: string;
+    tenantName: string;
+    tenantCode: string;
+    tenantRootDepartmentId: string;
+    invitedByName?: string;
+    invitedAt: string;
+}
+
 // ==================== Members ====================
 
 export interface MemberRole {
@@ -253,6 +262,15 @@ export interface TenantMember {
     lastName?: string;
     status: string;
     roles: MemberRole[];
+}
+
+export interface DepartmentMember {
+    userId: string;
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    roleId: string;
+    roleName: string;
 }
 
 // ==================== Roles ====================
@@ -307,12 +325,5 @@ export interface UserLookup {
     lastName?: string;
 }
 
-// ==================== Invitations ====================
-export interface MyInvitation {
-    tenantId: string;
-    tenantName: string;
-    tenantCode: string;
-    tenantRootDepartmentId: string;
-    invitedByName?: string;
-    invitedAt: string;
-}
+
+

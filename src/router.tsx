@@ -14,6 +14,7 @@ import { DepartmentTypesPage } from './pages/departments/DepartmentTypesPage';
 import { MembersPage } from './pages/members/MembersPage';
 import { RolesPage } from './pages/security/RolesPage';
 import { InvitationsPage } from './pages/invitations/InvitationsPage';
+import { DepartmentMembersPage } from './pages/departments/DepartmentMembersPage';
 
 export const router = createBrowserRouter([
     // Public routes
@@ -41,6 +42,8 @@ export const router = createBrowserRouter([
                     { path: '/permissions', element: <PermissionsPage /> },
                     // Members
                     { path: '/tenants/:tenantId/members', element: <MembersPage /> },
+                    // department members
+                    { path: '/tenants/:tenantId/departments/:departmentId/members', element: <DepartmentMembersPage /> },
                     // Roles
                     { path: '/tenants/:tenantId/departments/:departmentId/roles', element: <RolesPage /> },
                     // Invitations

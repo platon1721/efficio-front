@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { authApi } from '../api/auth';
 import { tokenStorage } from '../api/client';
 import type {RegisterRequest, UserInfo} from '../types/api';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface AuthContextType {
     user: UserInfo | null;
@@ -13,10 +14,11 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<UserInfo | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const queryClient = useQueryClient();
+
 
     useEffect(() => {
         const token = tokenStorage.getToken();
@@ -32,12 +34,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, []);
 
     const login = async (email: string, password: string) => {
+        queryClient.clear();
         await authApi.login({ email, password });
         const userInfo = await authApi.getUserInfo();
         setUser(userInfo);
     };
 
     const register = async (payload: RegisterRequest) => {
+        queryClient.clear();
         await authApi.register(payload);
         const userInfo = await authApi.getUserInfo();
         setUser(userInfo);
@@ -46,6 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const logout = async () => {
         await authApi.logout();
         setUser(null);
+        queryClient.clear();
+        localStorage.removeItem('efficio.activeContext');
     };
 
     return (

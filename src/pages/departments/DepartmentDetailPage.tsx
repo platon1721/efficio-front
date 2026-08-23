@@ -144,10 +144,10 @@ export function DepartmentDetailPage() {
                     description="Define roles and assign permissions for this department."
                 />
                 <SectionCard
-                    icon={<Users className="h-5 w-5 text-gray-400" />}
-                    title="People"
+                    to={`/tenants/${tenantId}/departments/${departmentId}/members`}
+                    icon={<Users className="h-5 w-5 text-blue-600" />}
+                    title="Members"
                     description="Assign users to roles within this department."
-                    comingSoon
                 />
             </div>
         </div>
