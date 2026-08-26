@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import { useAuth } from '../auth/AuthProvider';
 import {NotificationBell} from "../components/notifications/NotificationBell.tsx";
 import { ContextSelector } from '../components/context/ContextSelector';
+import { MessageSquare } from 'lucide-react';
+
 
 
 export function AppLayout() {
@@ -38,6 +40,13 @@ export function AppLayout() {
                     >
                         <Building2 className="h-4 w-4" />
                         Tenants
+                    </Link>
+                    <Link
+                        to="/feedbacks"
+                        className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                    >
+                        <MessageSquare className="h-4 w-4" />
+                        Feedbacks
                     </Link>
 
                     {/* Platform Admin section */}

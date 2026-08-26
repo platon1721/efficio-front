@@ -15,6 +15,7 @@ import { MembersPage } from './pages/members/MembersPage';
 import { RolesPage } from './pages/security/RolesPage';
 import { InvitationsPage } from './pages/invitations/InvitationsPage';
 import { DepartmentMembersPage } from './pages/departments/DepartmentMembersPage';
+import { FeedbackPage} from "./pages/feedback/FeedbackPage";
 
 export const router = createBrowserRouter([
     // Public routes
@@ -48,6 +49,8 @@ export const router = createBrowserRouter([
                     { path: '/tenants/:tenantId/departments/:departmentId/roles', element: <RolesPage /> },
                     // Invitations
                     { path: '/invitations', element: <InvitationsPage /> },
+                    // Feedbacks
+                    { path: '/feedbacks', element: <FeedbackPage /> },
                 ],
             },
         ],
