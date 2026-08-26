@@ -325,5 +325,27 @@ export interface UserLookup {
     lastName?: string;
 }
 
+// ==================== Feedbacks ====================
 
+export interface FeedbackDepartmentRef {
+    departmentId: string;
+    name: string;
+}
+
+export interface Feedback {
+    id: string;
+    title: string;
+    body: string;
+    tags: string[];
+    authorName?: string;
+    createdAt: string;
+    departments: FeedbackDepartmentRef[];
+}
+
+export interface CreateFeedbackRequest {
+    title: string;
+    body: string;
+    tags: string[];
+    departmentIds: string[];
+}
 
