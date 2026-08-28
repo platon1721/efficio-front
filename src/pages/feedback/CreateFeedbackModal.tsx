@@ -1,31 +1,32 @@
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { MessageSquarePlus, X, Plus } from 'lucide-react';
+import { MessageSquarePlus, X, Plus, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { departmentsApi } from '../../api/departments';
 import { feedbackApi } from '../../api/feedback';
 import { getApiError } from '../../api/client';
 
 /**
- * Create-feedback form: title, body, one or more departments, and free-form
- * tags. The author + time are captured server-side. No images yet (phase 2).
+ * Create-feedback form. The author department (where the person is writing
+ * FROM) comes from the active context and is shown read-only. The user picks
+ * which departments the feedback is ABOUT, plus optional tags.
  */
 export function CreateFeedbackModal({
                                         tenantId,
-                                        defaultDepartmentId,
+                                        authorDepartmentId,
+                                        authorDepartmentName,
                                         onClose,
                                         onCreated,
                                     }: {
     tenantId: string;
-    defaultDepartmentId?: string;
+    authorDepartmentId: string;
+    authorDepartmentName: string;
     onClose: () => void;
     onCreated: () => void;
 }) {
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
-    const [departmentIds, setDepartmentIds] = useState<string[]>(
-        defaultDepartmentId ? [defaultDepartmentId] : []
-    );
+    const [departmentIds, setDepartmentIds] = useState<string[]>([]);
     const [tags, setTags] = useState<string[]>([]);
     const [tagInput, setTagInput] = useState('');
 
@@ -36,7 +37,13 @@ export function CreateFeedbackModal({
 
     const create = useMutation({
         mutationFn: () =>
-            feedbackApi.create(tenantId, { title: title.trim(), body: body.trim(), tags, departmentIds }),
+            feedbackApi.create(tenantId, {
+                title: title.trim(),
+                body: body.trim(),
+                authorDepartmentId,
+                tags,
+                departmentIds,
+            }),
         onSuccess: () => {
             toast.success('Feedback added');
             onCreated();
@@ -74,6 +81,13 @@ export function CreateFeedbackModal({
                 </div>
 
                 <div className="space-y-4 overflow-y-auto p-5">
+                    {/* Author department — from context, read-only */}
+                    <div className="flex items-center gap-2 rounded-md bg-gray-50 px-3 py-2 text-sm">
+                        <Building2 className="h-4 w-4 text-gray-400" />
+                        <span className="text-gray-500">Writing from</span>
+                        <span className="font-medium text-gray-900">{authorDepartmentName}</span>
+                    </div>
+
                     {/* Title */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Title</label>
@@ -97,10 +111,10 @@ export function CreateFeedbackModal({
                         />
                     </div>
 
-                    {/* Departments */}
+                    {/* About which departments */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700">
-                            Related departments <span className="text-gray-400">(at least one)</span>
+                            About which departments <span className="text-gray-400">(at least one)</span>
                         </label>
                         <div className="mt-1.5 flex flex-wrap gap-2">
                             {(departments ?? []).map((d) => {

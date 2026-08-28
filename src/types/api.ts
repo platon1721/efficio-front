@@ -325,7 +325,19 @@ export interface UserLookup {
     lastName?: string;
 }
 
+// ==================== Comments ====================
+
+// Shared comment shape — any comment (feedback, announcement, task) fits this.
+export interface Comment {
+    id: string;
+    body: string;
+    authorName?: string;
+    createdAt: string;
+}
+
 // ==================== Feedbacks ====================
+
+export type FeedbackStatus = 'New' | 'Reviewed' | 'InProgress' | 'Closed';
 
 export interface FeedbackDepartmentRef {
     departmentId: string;
@@ -337,15 +349,25 @@ export interface Feedback {
     title: string;
     body: string;
     tags: string[];
+    status: FeedbackStatus;
     authorName?: string;
+    authorDepartmentId: string;
+    authorDepartmentName?: string;
     createdAt: string;
+    reviewedByName?: string;
+    reviewedAt?: string;
+    closedByName?: string;
+    closedAt?: string;
     departments: FeedbackDepartmentRef[];
 }
 
 export interface CreateFeedbackRequest {
     title: string;
     body: string;
+    authorDepartmentId: string;
     tags: string[];
     departmentIds: string[];
 }
 
+// Feedback uses the shared shape; alias keeps the feedback-api naming.
+export type FeedbackComment = Comment;

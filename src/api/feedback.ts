@@ -1,5 +1,5 @@
 import api from './client';
-import type { Feedback, CreateFeedbackRequest } from '../types/api';
+import type { Feedback, CreateFeedbackRequest, FeedbackComment } from '../types/api';
 
 export const feedbackApi = {
     getByTenant: async (tenantId: string): Promise<Feedback[]> => {
@@ -17,7 +17,27 @@ export const feedbackApi = {
         return data;
     },
 
+    review: async (tenantId: string, id: string): Promise<Feedback> => {
+        const { data } = await api.post<Feedback>(`/tenants/${tenantId}/feedback/${id}/review`);
+        return data;
+    },
+
+    close: async (tenantId: string, id: string): Promise<Feedback> => {
+        const { data } = await api.post<Feedback>(`/tenants/${tenantId}/feedback/${id}/close`);
+        return data;
+    },
+
     remove: async (tenantId: string, id: string): Promise<void> => {
         await api.delete(`/tenants/${tenantId}/feedback/${id}`);
+    },
+
+    getComments: async (tenantId: string, id: string): Promise<FeedbackComment[]> => {
+        const { data } = await api.get<FeedbackComment[]>(`/tenants/${tenantId}/feedback/${id}/comments`);
+        return data;
+    },
+
+    addComment: async (tenantId: string, id: string, body: string): Promise<FeedbackComment> => {
+        const { data } = await api.post<FeedbackComment>(`/tenants/${tenantId}/feedback/${id}/comments`, { body });
+        return data;
     },
 };
