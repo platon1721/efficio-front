@@ -1,29 +1,24 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageSquare, Plus, Tag, Building2, ChevronRight } from 'lucide-react';
+import { MessageSquare, Plus, Building2 } from 'lucide-react';
 import { useAccess } from '../../access/AccessProvider';
 import { feedbackApi } from '../../api/feedback';
 import { timeAgo } from '../../utils/timeAgo';
-import { StatusBadge } from '../../components/feedbacks/StatusBadge';
+import { FeedbackCard } from '../../components/feedbacks/FeedbackCard';
+import { FeedbackFilterTabs, type FeedbackFilter } from '../../components/feedbacks/FeedbackFilterTabs';
+import { FeedbackSearchFilters, matchesDate, type DateFilter } from '../../components/feedbacks/FeedbackSearchFilters';
 import { CreateFeedbackModal } from './CreateFeedbackModal';
 import { FeedbackDetailModal } from './FeedbackDetailModal';
-
-// Filter values shown in the UI. Kept as an explicit list — InProgress is
-// intentionally not surfaced until the Tasks module makes it reachable.
-type Filter = 'all' | 'New' | 'Reviewed' | 'Closed';
-
-const filters: { key: Filter; label: string }[] = [
-    { key: 'all', label: 'All' },
-    { key: 'New', label: 'New' },
-    { key: 'Reviewed', label: 'Reviewed' },
-    { key: 'Closed', label: 'Closed' },
-];
 
 export function FeedbackPage() {
     const { context, activeTenant, activeDepartment, isAllContexts } = useAccess();
     const [showCreate, setShowCreate] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
-    const [filter, setFilter] = useState<Filter>('all');
+    const [filter, setFilter] = useState<FeedbackFilter>('all');
+    const [search, setSearch] = useState('');
+    const [date, setDate] = useState<DateFilter>({ preset: 'all' });
+    const [searchParams, setSearchParams] = useSearchParams();
     const queryClient = useQueryClient();
 
     const tenant = activeTenant ?? context?.tenants.find((t) => t.workDepartments.length > 0) ?? null;
@@ -34,6 +29,17 @@ export function FeedbackPage() {
         queryFn: () => feedbackApi.getByTenant(tenantId!),
         enabled: !!tenantId,
     });
+
+    // Open a feedback's detail when arriving from a notification (?open=<id>).
+    useEffect(() => {
+        const toOpen = searchParams.get('open');
+        if (toOpen) {
+            setOpenId(toOpen);
+            searchParams.delete('open');
+            setSearchParams(searchParams, { replace: true });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const refresh = () => queryClient.invalidateQueries({ queryKey: ['feedback', tenantId] });
 
@@ -48,109 +54,88 @@ export function FeedbackPage() {
         );
     }
 
-    const counts: Record<Filter, number> = {
+    const counts: Record<FeedbackFilter, number> = {
         all: items?.length ?? 0,
         New: items?.filter((f) => f.status === 'New').length ?? 0,
+        InProgress: items?.filter((f) => f.status === 'InProgress').length ?? 0,
         Reviewed: items?.filter((f) => f.status === 'Reviewed').length ?? 0,
         Closed: items?.filter((f) => f.status === 'Closed').length ?? 0,
     };
 
-    const visible = (items ?? []).filter((f) =>
-        filter === 'all' ? true : f.status === filter
-    );
-
-    const reviewedTitle = (f: { reviewedByName?: string; reviewedAt?: string }) =>
-        f.reviewedByName ? `Reviewed by ${f.reviewedByName}${f.reviewedAt ? ` · ${timeAgo(f.reviewedAt)}` : ''}` : undefined;
+    const visible = (items ?? []).filter((f) => {
+        // Status
+        if (filter !== 'all' && f.status !== filter) return false;
+        // Date
+        if (!matchesDate(f.createdAt, date)) return false;
+        // Search: title, tags, or author (live, case-insensitive)
+        const q = search.trim().toLowerCase();
+        if (q) {
+            const inTitle = f.title.toLowerCase().includes(q);
+            const inTags = f.tags.some((t) => t.toLowerCase().includes(q));
+            const inAuthor = (f.authorName ?? '').toLowerCase().includes(q);
+            if (!inTitle && !inTags && !inAuthor) return false;
+        }
+        return true;
+    });
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-900">Feedback</h1>
-                    <p className="text-sm text-gray-500">
-                        {tenant?.name}
-                        {isAllContexts ? ' · all departments' : activeDepartment ? ` · ${activeDepartment.name}` : ''}
-                    </p>
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50">
+            <MessageSquare className="h-6 w-6 text-indigo-600" />
+          </span>
+                    <div>
+                        <h1 className="text-2xl font-bold text-gray-900">Feedback</h1>
+                        <p className="text-sm text-gray-500">
+                            {tenant?.name}
+                            {isAllContexts ? ' · all departments' : activeDepartment ? ` · ${activeDepartment.name}` : ''}
+                        </p>
+                    </div>
                 </div>
+
                 {activeDepartment ? (
                     <button
                         onClick={() => setShowCreate(true)}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
                     >
                         <Plus className="h-4 w-4" />
                         Add feedback
                     </button>
                 ) : (
-                    <div className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                        <Building2 className="h-4 w-4" />
-                        Select a department in the context switcher to add feedback
-                    </div>
+                    <button
+                        className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-left text-xs text-gray-500 hover:bg-gray-50"
+                        onClick={() => {}}
+                    >
+                        <Building2 className="h-5 w-5 text-indigo-400" />
+                        <span>Select a department in the context switcher<br />to add feedback</span>
+                    </button>
                 )}
             </div>
 
             {/* Status filters */}
-            <div className="flex gap-1.5">
-                {filters.map((f) => (
-                    <button
-                        key={f.key}
-                        onClick={() => setFilter(f.key)}
-                        className={`rounded-full px-3 py-1 text-sm font-medium ${
-                            filter === f.key
-                                ? 'bg-gray-900 text-white'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                        }`}
-                    >
-                        {f.label}
-                        <span className={`ml-1.5 ${filter === f.key ? 'text-gray-300' : 'text-gray-400'}`}>
-              {counts[f.key]}
-            </span>
-                    </button>
-                ))}
-            </div>
+            <FeedbackFilterTabs active={filter} counts={counts} onChange={setFilter} />
 
+            {/* Search + date filters */}
+            <FeedbackSearchFilters search={search} onSearch={setSearch} date={date} onDate={setDate} />
+
+            {/* List */}
             {isLoading ? (
                 <p className="text-sm text-gray-500">Loading…</p>
             ) : visible.length > 0 ? (
-                <div className="space-y-2">
+                <div className="space-y-3">
                     {visible.map((f) => (
-                        <button
-                            key={f.id}
-                            onClick={() => setOpenId(f.id)}
-                            className="flex w-full items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 text-left hover:border-gray-300 hover:shadow-sm"
-                        >
-                            <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
-                                    <h3 className="truncate font-semibold text-gray-900">{f.title}</h3>
-                                    <StatusBadge status={f.status} title={reviewedTitle(f)} />
-                                </div>
-                                <p className="mt-0.5 truncate text-sm text-gray-500">{f.body}</p>
-                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                    {f.departments.map((d) => (
-                                        <span key={d.departmentId} className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
-                      <Building2 className="h-3 w-3" />
-                                            {d.name}
-                    </span>
-                                    ))}
-                                    {f.tags.map((t) => (
-                                        <span key={t} className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-                      <Tag className="h-3 w-3" />
-                                            {t}
-                    </span>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-gray-400">
-                                <span>{timeAgo(f.createdAt)}</span>
-                                <ChevronRight className="h-4 w-4" />
-                            </div>
-                        </button>
+                        <FeedbackCard key={f.id} feedback={f} timeAgo={timeAgo} onOpen={() => setOpenId(f.id)} />
                     ))}
                 </div>
             ) : (
                 <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
                     <MessageSquare className="mx-auto h-8 w-8 text-gray-300" />
                     <p className="mt-2 text-sm text-gray-500">
-                        {filter === 'all' ? 'No feedback yet. Add the first one!' : `No ${filter.toLowerCase()} feedback.`}
+                        {search || date.preset !== 'all' || filter !== 'all'
+                            ? 'No feedback matches your filters.'
+                            : 'No feedback yet. Add the first one!'}
                     </p>
                 </div>
             )}
@@ -171,6 +156,7 @@ export function FeedbackPage() {
                     feedbackId={openId}
                     onClose={() => setOpenId(null)}
                     onChanged={refresh}
+                    onDeleted={() => { setOpenId(null); refresh(); }}
                 />
             )}
         </div>

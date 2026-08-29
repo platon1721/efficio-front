@@ -331,6 +331,7 @@ export interface UserLookup {
 export interface Comment {
     id: string;
     body: string;
+    authorId: string;
     authorName?: string;
     createdAt: string;
 }

@@ -40,4 +40,13 @@ export const feedbackApi = {
         const { data } = await api.post<FeedbackComment>(`/tenants/${tenantId}/feedback/${id}/comments`, { body });
         return data;
     },
+
+    editComment: async (tenantId: string, id: string, commentId: string, body: string): Promise<FeedbackComment> => {
+        const { data } = await api.put<FeedbackComment>(`/tenants/${tenantId}/feedback/${id}/comments/${commentId}`, { body });
+        return data;
+    },
+
+    deleteComment: async (tenantId: string, id: string, commentId: string): Promise<void> => {
+        await api.delete(`/tenants/${tenantId}/feedback/${id}/comments/${commentId}`);
+    },
 };

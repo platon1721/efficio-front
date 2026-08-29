@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, Building2, Tag, CheckCircle2, Clock, User } from 'lucide-react';
+import { X, Building2, Tag, CheckCircle2, Clock, User, Trash2, Target, Pencil, ShieldCheck, Lock, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '../../auth/AuthProvider';
 import { feedbackApi } from '../../api/feedback';
 import { getApiError } from '../../api/client';
 import { timeAgo } from '../../utils/timeAgo';
@@ -18,13 +19,16 @@ export function FeedbackDetailModal({
                                         feedbackId,
                                         onClose,
                                         onChanged,
+                                        onDeleted,
                                     }: {
     tenantId: string;
     feedbackId: string;
     onClose: () => void;
     onChanged: () => void;
+    onDeleted: () => void;
 }) {
     const queryClient = useQueryClient();
+    const { user } = useAuth();
 
     // Fetching by id marks it Reviewed on the server.
     const { data: f, isLoading, isSuccess } = useQuery({
@@ -53,8 +57,34 @@ export function FeedbackDetailModal({
         onError: (e) => toast.error(getApiError(e).detail ?? 'Failed'),
     });
 
+    const remove = useMutation({
+        mutationFn: () => feedbackApi.remove(tenantId, feedbackId),
+        onSuccess: () => {
+            toast.success('Feedback deleted');
+            onDeleted();
+        },
+        onError: (e) => toast.error(getApiError(e).detail ?? 'Failed'),
+    });
+
     const addComment = useMutation({
         mutationFn: (body: string) => feedbackApi.addComment(tenantId, feedbackId, body),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['feedback-comments', tenantId, feedbackId] });
+        },
+        onError: (e) => toast.error(getApiError(e).detail ?? 'Failed'),
+    });
+
+    const editComment = useMutation({
+        mutationFn: ({ commentId, body }: { commentId: string; body: string }) =>
+            feedbackApi.editComment(tenantId, feedbackId, commentId, body),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['feedback-comments', tenantId, feedbackId] });
+        },
+        onError: (e) => toast.error(getApiError(e).detail ?? 'Failed'),
+    });
+
+    const deleteComment = useMutation({
+        mutationFn: (commentId: string) => feedbackApi.deleteComment(tenantId, feedbackId, commentId),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['feedback-comments', tenantId, feedbackId] });
         },
@@ -78,6 +108,18 @@ export function FeedbackDetailModal({
                                 className="rounded-md bg-gray-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
                             >
                                 Close feedback
+                            </button>
+                        )}
+                        {f && (
+                            <button
+                                onClick={() => {
+                                    if (confirm('Delete this feedback? This cannot be undone.')) remove.mutate();
+                                }}
+                                disabled={remove.isPending}
+                                className="rounded-md p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                                title="Delete feedback"
+                            >
+                                <Trash2 className="h-4 w-4" />
                             </button>
                         )}
                         <button onClick={onClose} className="rounded p-1 text-gray-400 hover:bg-gray-100">
@@ -121,10 +163,18 @@ export function FeedbackDetailModal({
 
                             {/* Comments */}
                             <div className="border-t border-gray-100 pt-4">
-                                <h4 className="mb-3 text-sm font-semibold text-gray-900">Comments</h4>
+                                <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900">
+                                    Comments
+                                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                    {comments?.length ?? 0}
+                  </span>
+                                </h4>
                                 <CommentList
                                     comments={comments ?? []}
+                                    currentUserId={user?.id}
                                     onAdd={(body) => addComment.mutate(body)}
+                                    onEdit={(commentId, body) => editComment.mutate({ commentId, body })}
+                                    onDelete={(commentId) => deleteComment.mutate(commentId)}
                                     isAdding={addComment.isPending}
                                     timeAgo={timeAgo}
                                 />
@@ -132,71 +182,78 @@ export function FeedbackDetailModal({
                         </div>
 
                         {/* Right: info + activity */}
-                        <div className="col-span-1 space-y-5 overflow-y-auto border-l border-gray-100 bg-gray-50/50 p-5">
+                        <div className="col-span-1 space-y-6 overflow-y-auto border-l border-gray-100 bg-gray-50/50 p-5">
                             <div>
-                                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Info</h4>
-                                <dl className="space-y-2 text-sm">
-                                    <div className="flex justify-between">
-                                        <dt className="text-gray-500">Status</dt>
+                                <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">Info</h4>
+                                <dl className="space-y-3 text-sm">
+                                    <div className="flex items-center justify-between">
+                                        <dt className="flex items-center gap-2 text-gray-500">
+                                            <Target className="h-4 w-4 text-gray-400" /> Status
+                                        </dt>
                                         <dd><StatusBadge status={f.status} /></dd>
                                     </div>
-                                    <div className="flex justify-between">
-                                        <dt className="text-gray-500">From</dt>
-                                        <dd className="font-medium text-gray-900">{f.authorDepartmentName ?? '—'}</dd>
+                                    <div className="flex items-center justify-between">
+                                        <dt className="flex items-center gap-2 text-gray-500">
+                                            <User className="h-4 w-4 text-gray-400" /> From
+                                        </dt>
+                                        <dd className="font-semibold text-gray-900">{f.authorDepartmentName ?? '—'}</dd>
                                     </div>
-                                    <div className="flex justify-between">
-                                        <dt className="text-gray-500">Author</dt>
-                                        <dd className="font-medium text-gray-900">{f.authorName ?? '—'}</dd>
+                                    <div className="flex items-center justify-between">
+                                        <dt className="flex items-center gap-2 text-gray-500">
+                                            <Pencil className="h-4 w-4 text-gray-400" /> Author
+                                        </dt>
+                                        <dd className="font-semibold text-gray-900">{f.authorName ?? '—'}</dd>
                                     </div>
                                     {f.reviewedByName && (
-                                        <div className="flex justify-between">
-                                            <dt className="text-gray-500">Reviewed by</dt>
-                                            <dd className="font-medium text-gray-900">{f.reviewedByName}</dd>
+                                        <div className="flex items-center justify-between">
+                                            <dt className="flex items-center gap-2 text-gray-500">
+                                                <ShieldCheck className="h-4 w-4 text-gray-400" /> Reviewed by
+                                            </dt>
+                                            <dd className="font-semibold text-gray-900">{f.reviewedByName}</dd>
                                         </div>
                                     )}
                                     {f.closedByName && (
-                                        <div className="flex justify-between">
-                                            <dt className="text-gray-500">Closed by</dt>
-                                            <dd className="font-medium text-gray-900">{f.closedByName}</dd>
+                                        <div className="flex items-center justify-between">
+                                            <dt className="flex items-center gap-2 text-gray-500">
+                                                <Lock className="h-4 w-4 text-gray-400" /> Closed by
+                                            </dt>
+                                            <dd className="font-semibold text-gray-900">{f.closedByName}</dd>
                                         </div>
                                     )}
                                 </dl>
                             </div>
 
-                            {/* Activity trail — derived from timestamps */}
+                            {/* Activity trail — connected dots, derived from timestamps */}
                             <div>
-                                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Activity</h4>
-                                <ol className="space-y-3">
-                                    <li className="flex gap-2.5">
-                                        <User className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
-                                        <div className="text-xs">
-                                            <div className="text-gray-700">
-                                                <span className="font-medium">{f.authorName ?? 'Someone'}</span> added the feedback
-                                            </div>
-                                            <div className="text-gray-400">{timeAgo(f.createdAt)}</div>
-                                        </div>
-                                    </li>
+                                <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">Activity</h4>
+                                <ol className="relative space-y-5">
+                                    <ActivityItem
+                                        icon={<UserPlus className="h-3.5 w-3.5 text-indigo-600" />}
+                                        ring="bg-indigo-50"
+                                        who={f.authorName ?? 'Someone'}
+                                        what="added the feedback"
+                                        when={timeAgo(f.createdAt)}
+                                        last={!f.reviewedAt && !f.closedAt}
+                                    />
                                     {f.reviewedAt && (
-                                        <li className="flex gap-2.5">
-                                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
-                                            <div className="text-xs">
-                                                <div className="text-gray-700">
-                                                    <span className="font-medium">{f.reviewedByName ?? 'Someone'}</span> reviewed it
-                                                </div>
-                                                <div className="text-gray-400">{timeAgo(f.reviewedAt)}</div>
-                                            </div>
-                                        </li>
+                                        <ActivityItem
+                                            icon={<CheckCircle2 className="h-3.5 w-3.5 text-green-600" />}
+                                            ring="bg-green-50"
+                                            who={f.reviewedByName ?? 'Someone'}
+                                            what="reviewed it"
+                                            when={timeAgo(f.reviewedAt)}
+                                            last={!f.closedAt}
+                                        />
                                     )}
                                     {f.closedAt && (
-                                        <li className="flex gap-2.5">
-                                            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
-                                            <div className="text-xs">
-                                                <div className="text-gray-700">
-                                                    <span className="font-medium">{f.closedByName ?? 'Someone'}</span> closed it
-                                                </div>
-                                                <div className="text-gray-400">{timeAgo(f.closedAt)}</div>
-                                            </div>
-                                        </li>
+                                        <ActivityItem
+                                            icon={<Clock className="h-3.5 w-3.5 text-gray-500" />}
+                                            ring="bg-gray-100"
+                                            who={f.closedByName ?? 'Someone'}
+                                            what="closed it"
+                                            when={timeAgo(f.closedAt)}
+                                            last
+                                        />
                                     )}
                                 </ol>
                             </div>
@@ -205,5 +262,32 @@ export function FeedbackDetailModal({
                 )}
             </div>
         </div>
+    );
+}
+
+/** One node on the activity timeline: an icon in a ring, connected by a line. */
+function ActivityItem({
+                          icon, ring, who, what, when, last,
+                      }: {
+    icon: React.ReactNode;
+    ring: string;
+    who: string;
+    what: string;
+    when: string;
+    last?: boolean;
+}) {
+    return (
+        <li className="flex gap-3">
+            <div className="relative flex flex-col items-center">
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full ${ring}`}>{icon}</span>
+                {!last && <span className="absolute top-7 h-full w-px bg-gray-200" />}
+            </div>
+            <div className="pb-1 text-xs">
+                <div className="text-gray-700">
+                    <span className="font-semibold">{who}</span> {what}
+                </div>
+                <div className="mt-0.5 text-gray-400">{when}</div>
+            </div>
+        </li>
     );
 }
