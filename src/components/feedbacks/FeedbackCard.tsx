@@ -1,6 +1,6 @@
 import { Building2, Tag, ChevronRight } from 'lucide-react';
 import type { Feedback } from '../../types/api';
-import { statusConfig } from './FeedbackStatusConfig.tsx';
+import { statusConfig } from './FeedbackStatusConfig';
 
 /**
  * One feedback row in the list. Left: a colored status block (icon + label) and
@@ -22,7 +22,7 @@ export function FeedbackCard({
     return (
         <button
             onClick={onOpen}
-            className="group flex w-full items-stretch overflow-hidden rounded-2xl border border-gray-200 bg-white text-left transition hover:shadow-md"
+            className={`group flex w-full items-stretch overflow-hidden rounded-2xl border-2 ${cfg.borderSoft} bg-white text-left transition hover:shadow-md`}
         >
             {/* Colored accent bar */}
             <div className={`w-1 shrink-0 ${cfg.bg} border-l-4 ${cfg.border}`} />
