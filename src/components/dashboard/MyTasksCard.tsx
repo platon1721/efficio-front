@@ -1,65 +1,55 @@
-import { ClipboardList, Circle, CheckCircle2 } from 'lucide-react';
-import { DashCard, ViewAllLink } from './DashCard';
+import { ClipboardList } from 'lucide-react';
+import type { Task } from '../../types/api';
+import { taskStatusConfig } from '../tasks/taskStatusConfig';
+import { PriorityBadge } from '../tasks/TaskBadges';
+import { compareTasks } from '../tasks/TaskFilterTabs';
+import { dueInfo, dueToneClass } from '../../utils/taskTiming';
+import { DashCard, DashRow, DashEmpty } from './DashCard';
 
-type Priority = 'Kõrge' | 'Keskmine' | 'Madal';
-
-interface Task {
-    title: string;
-    priority: Priority;
-    due: string;
-    done?: boolean;
-    dueUrgent?: boolean;
+/** Every open task and subtask the user works on, most urgent first. */
+export function myOpenWork(tasks: Task[], userId?: string): Task[] {
+    const all = tasks.flatMap((t) => [t, ...t.subTasks]);
+    return all
+        .filter((t) => !t.isContainer && t.status !== 'Completed' && t.status !== 'Cancelled')
+        .filter((t) => t.assignees.some((a) => a.userId === userId))
+        .sort(compareTasks('deadline'));
 }
 
-const priorityStyles: Record<Priority, string> = {
-    Kõrge: 'bg-red-50 text-red-600',
-    Keskmine: 'bg-amber-50 text-amber-600',
-    Madal: 'bg-green-50 text-green-600',
-};
-
-// Placeholder data — real tasks come from the Tasks module.
-const tasks: Task[] = [
-    { title: 'Kontrolli baari inventuuri', priority: 'Kõrge', due: 'Tähtaeg täna 12:00', dueUrgent: true },
-    { title: 'Puhasta kohvimasin', priority: 'Keskmine', due: 'Tähtaeg täna 16:00', dueUrgent: true },
-    { title: 'Koordineeri õhtuse vahetuse meeskonda', priority: 'Keskmine', due: 'K, 24. aug', done: true },
-    { title: 'Uuenda kokteilimenüü', priority: 'Madal', due: 'L, 26. aug', done: true },
-];
-
-export function MyTasksCard() {
+export function MyTasksCard({ tasks, userId, loading, className }: { tasks: Task[]; userId?: string; loading?: boolean; className?: string }) {
+    const mine = myOpenWork(tasks, userId);
     return (
-        <DashCard
-            icon={<ClipboardList className="h-5 w-5 text-indigo-600" />}
-            iconBg="bg-indigo-50"
-            title="Minu ülesanded"
-            action={<ViewAllLink />}
-        >
-            <div className="flex-1 space-y-3">
-                {tasks.map((t, i) => (
-                    <div key={i} className="flex items-start gap-3">
-                        {t.done ? (
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
-                        ) : (
-                            <Circle className="mt-0.5 h-4 w-4 shrink-0 text-gray-300" />
-                        )}
-                        <div className="flex-1">
-                            <div className={`text-sm ${t.done ? 'text-gray-400 line-through' : 'text-gray-900'}`}>
-                                {t.title}
-                            </div>
-                        </div>
-                        <div className="flex flex-col items-end gap-1">
-              <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${priorityStyles[t.priority]}`}>
-                {t.priority}
-              </span>
-                            <span className={`text-[11px] ${t.dueUrgent ? 'font-medium text-red-500' : 'text-gray-400'}`}>
-                {t.due}
-              </span>
-                        </div>
-                    </div>
-                ))}
-            </div>
-            <div className="mt-4 border-t border-gray-50 pt-3">
-                <ViewAllLink />
-            </div>
+        <DashCard icon={ClipboardList} iconClass="bg-emerald-50 text-emerald-700" title="My tasks" count={mine.length} viewAll="/tasks?scope=mine&state=open" className={className}>
+            {loading ? <DashEmpty>Loading…</DashEmpty> : mine.length === 0 ? (
+                <DashEmpty>Nothing assigned to you right now.</DashEmpty>
+            ) : (
+                <div className="-mx-2.5 space-y-0.5">
+                    {mine.slice(0, 6).map((t) => <TaskRow key={t.id} task={t} />)}
+                </div>
+            )}
         </DashCard>
+    );
+}
+
+export function TaskRow({ task }: { task: Task }) {
+    const cfg = taskStatusConfig[task.displayStatus];
+    const Icon = cfg.icon;
+    const due = dueInfo(task);
+    return (
+        <DashRow to={`/tasks?open=${task.id}`}>
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${cfg.bg}`}>
+                <Icon className={`h-4 w-4 ${cfg.iconColor}`} />
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-gray-900">{task.title}</span>
+                <span className="block truncate text-xs text-gray-500">
+                    {task.parentTitle ? `${task.parentTitle} · ` : ''}{cfg.label}{task.departmentName ? ` · ${task.departmentName}` : ''}
+                </span>
+            </span>
+            {task.priority === 'High' && <PriorityBadge priority="High" />}
+            <span className="w-16 shrink-0 text-right">
+                <span className={`block text-sm font-semibold tabular-nums ${dueToneClass[due.tone]}`}>{due.value}</span>
+                <span className={`block text-[11px] ${due.tone === 'late' ? 'font-semibold text-red-600' : 'text-gray-400'}`}>{due.caption}</span>
+            </span>
+        </DashRow>
     );
 }

@@ -8,7 +8,7 @@ import { tasksApi } from '../../api/tasks';
 import type { TaskPerson } from '../../types/api';
 import { TaskCard } from '../../components/tasks/TaskCard';
 import {
-    scopeTabs, matchesScope, matchesState, matchesSearch, matchesExtra, compareTasks, noExtraFilters,
+    scopeTabs, stateOptions, matchesScope, matchesState, matchesSearch, matchesExtra, compareTasks, noExtraFilters,
     type TaskScope, type TaskStateFilter, type TaskSort, type TaskExtraFilters,
 } from '../../components/tasks/TaskFilterTabs';
 import { taskFocusTiles } from '../../components/tasks/TaskFocus';
@@ -42,14 +42,20 @@ export function TasksPage() {
         enabled: !!tenantId,
     });
 
-    // Arriving from a notification: /tasks?open=<id>
+    // Links from notifications and the dashboard:
+    // ?open=<id> opens a task, ?scope=&state= set the filters, ?new=1 opens the form.
     useEffect(() => {
-        const toOpen = searchParams.get('open');
-        if (toOpen) {
-            setOpenId(toOpen);
-            searchParams.delete('open');
-            setSearchParams(searchParams, { replace: true });
-        }
+        const open = searchParams.get('open');
+        const sc = searchParams.get('scope');
+        const st = searchParams.get('state');
+        const isNew = searchParams.get('new');
+        if (!open && !sc && !st && !isNew) return;
+        if (open) setOpenId(open);
+        if (sc && SCOPES.includes(sc as TaskScope)) setScope(sc as TaskScope);
+        if (st && stateOptions.some((o) => o.value === st)) setState(st as TaskStateFilter);
+        if (isNew) setCreating(true);
+        ['open', 'scope', 'state', 'new'].forEach((k) => searchParams.delete(k));
+        setSearchParams(searchParams, { replace: true });
     }, [searchParams, setSearchParams]);
 
     // Departments and people that actually appear in the list, for the filters.

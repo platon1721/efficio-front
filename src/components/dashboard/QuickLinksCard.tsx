@@ -1,34 +1,40 @@
-import { PlusCircle, BellPlus, MessageSquarePlus, UserPlus, FilePlus, CalendarDays } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ListPlus, MessageSquarePlus, Users, Building2, Zap, type LucideIcon } from 'lucide-react';
+import { DashCard } from './DashCard';
 
 interface QuickLink {
-    icon: React.ReactNode;
+    icon: LucideIcon;
     label: string;
+    to: string;
 }
 
-const links: QuickLink[] = [
-    { icon: <PlusCircle className="h-5 w-5" />, label: 'Lisa ülesanne' },
-    { icon: <BellPlus className="h-5 w-5" />, label: 'Lisa teadaanne' },
-    { icon: <MessageSquarePlus className="h-5 w-5" />, label: 'Lisa tagasiside' },
-    { icon: <UserPlus className="h-5 w-5" />, label: 'Lisa töötaja' },
-    { icon: <FilePlus className="h-5 w-5" />, label: 'Lisa dokument' },
-    { icon: <CalendarDays className="h-5 w-5" />, label: 'Vaata graafikut' },
-];
-
-export function QuickLinksCard() {
+/** Shortcuts to the things people start most often. */
+export function QuickLinksCard({ tenantId, canAddFeedback, className }: { tenantId?: string; canAddFeedback: boolean; className?: string }) {
+    const links: QuickLink[] = [
+        { icon: ListPlus, label: 'Add task', to: '/tasks?new=1' },
+        ...(canAddFeedback ? [{ icon: MessageSquarePlus, label: 'Add feedback', to: '/feedback?new=1' }] : []),
+        ...(tenantId ? [
+            { icon: Users, label: 'Members', to: `/tenants/${tenantId}/members` },
+            { icon: Building2, label: 'Departments', to: `/tenants/${tenantId}/departments` },
+        ] : []),
+    ];
     return (
-        <div className="flex flex-col rounded-2xl border border-gray-200 bg-white p-5">
-            <h3 className="mb-4 text-base font-semibold text-gray-900">Kiirlingid</h3>
-            <div className="grid flex-1 grid-cols-3 gap-2.5">
-                {links.map((l, i) => (
-                    <button
-                        key={i}
-                        className="flex flex-col items-center justify-center gap-2 rounded-xl border border-gray-100 bg-gray-50/40 px-2 py-4 text-indigo-600 transition hover:border-indigo-200 hover:bg-indigo-50/40"
-                    >
-                        {l.icon}
-                        <span className="text-xs font-medium text-gray-700">{l.label}</span>
-                    </button>
-                ))}
+        <DashCard icon={Zap} iconClass="bg-sky-50 text-sky-600" title="Quick links" className={className}>
+            <div className="grid grid-cols-2 gap-2.5">
+                {links.map((l) => {
+                    const Icon = l.icon;
+                    return (
+                        <Link
+                            key={l.label}
+                            to={l.to}
+                            className="flex flex-col items-center justify-center gap-2 rounded-xl border border-gray-100 bg-gray-50/60 px-2 py-4 text-emerald-700 transition hover:border-emerald-200 hover:bg-emerald-50/50"
+                        >
+                            <Icon className="h-5 w-5" />
+                            <span className="text-xs font-medium text-gray-700">{l.label}</span>
+                        </Link>
+                    );
+                })}
             </div>
-        </div>
+        </DashCard>
     );
 }

@@ -35,16 +35,19 @@ export function FeedbackPage() {
         enabled: !!tenantId,
     });
 
-    // Open a feedback's detail when arriving from a notification (?open=<id>).
+    // Links from notifications and the dashboard:
+    // ?open=<id> opens an item, ?status= sets the tab, ?new=1 opens the form.
     useEffect(() => {
-        const toOpen = searchParams.get('open');
-        if (toOpen) {
-            setOpenId(toOpen);
-            searchParams.delete('open');
-            setSearchParams(searchParams, { replace: true });
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        const open = searchParams.get('open');
+        const status = searchParams.get('status');
+        const isNew = searchParams.get('new');
+        if (!open && !status && !isNew) return;
+        if (open) setOpenId(open);
+        if (status && ['all', 'New', 'InProgress', 'Reviewed', 'Closed'].includes(status)) setFilter(status as FeedbackFilter);
+        if (isNew) setShowCreate(true);
+        ['open', 'status', 'new'].forEach((k) => searchParams.delete(k));
+        setSearchParams(searchParams, { replace: true });
+    }, [searchParams, setSearchParams]);
 
     // Departments the feedback is about, for the department filter.
     const departments = useMemo(() => {

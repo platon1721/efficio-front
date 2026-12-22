@@ -12,12 +12,14 @@ export type PageTone = keyof typeof tones;
 
 /** Module page header: icon tile, title, where you are, and the main action. */
 export function PageHeader({
-    icon: Icon, tone, title, subtitle, action,
+    icon: Icon, tone, title, subtitle, subtitleIcon: SubIcon = Building2, action,
 }: {
     icon: LucideIcon;
     tone: PageTone;
     title: string;
     subtitle?: ReactNode;
+    /** Icon before the subtitle; the building by default. */
+    subtitleIcon?: LucideIcon;
     action?: ReactNode;
 }) {
     return (
@@ -30,7 +32,7 @@ export function PageHeader({
                     <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
                     {subtitle && (
                         <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-gray-500">
-                            <Building2 className="h-4 w-4 shrink-0" /> {subtitle}
+                            <SubIcon className="h-4 w-4 shrink-0" /> {subtitle}
                         </p>
                     )}
                 </div>
