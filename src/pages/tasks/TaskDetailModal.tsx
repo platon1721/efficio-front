@@ -83,6 +83,7 @@ export function TaskDetailModal({
 
     return (
         <DetailModal
+            onClose={onClose}
             above={t?.parentTaskId && (
                 <button onClick={() => onNavigate(t.parentTaskId!)} className="mb-1 inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800">
                     <ChevronLeft className="h-3.5 w-3.5" /> {t.parentTitle ?? 'Parent task'}

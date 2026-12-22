@@ -1,3 +1,4 @@
+import { Overlay } from '../../components/ui';
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { MessageSquarePlus, X, Plus, Building2 } from 'lucide-react';
@@ -67,8 +68,10 @@ export function CreateFeedbackModal({
 
     const canSubmit = title.trim() && body.trim() && departmentIds.length > 0;
 
+    const dirty = !!(title.trim() || body.trim() || tags.length || tagInput.trim() || departmentIds.length);
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+        <Overlay onDismiss={onClose} dirty={dirty}>
             <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                     <h2 className="flex items-center gap-2 font-semibold text-gray-900">
@@ -191,6 +194,6 @@ export function CreateFeedbackModal({
                     </button>
                 </div>
             </div>
-        </div>
+        </Overlay>
     );
 }

@@ -1,3 +1,4 @@
+import { Overlay } from '../ui';
 import { useState } from 'react';
 import { X } from 'lucide-react';
 
@@ -28,7 +29,7 @@ export function TaskTextDialog({
     const blocked = required && !text.trim();
 
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4">
+        <Overlay onDismiss={onClose} dirty={text.trim() !== ''} layer="z-[60]">
             <div className="w-full max-w-md rounded-lg bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                     <h3 className="font-semibold text-gray-900">{title}</h3>
@@ -64,6 +65,6 @@ export function TaskTextDialog({
                     </button>
                 </div>
             </div>
-        </div>
+        </Overlay>
     );
 }

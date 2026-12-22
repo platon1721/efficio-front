@@ -1,3 +1,4 @@
+import { Overlay } from '../../components/ui';
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { ClipboardList, X, CalendarClock } from 'lucide-react';
@@ -116,8 +117,13 @@ export function TaskFormModal({
 
     const heading = editing ? 'Edit task' : parent ? 'New subtask' : 'New task';
 
+    // Ask before throwing away anything typed.
+    const snapshot = JSON.stringify([title, description, startAt, deadline, priority, departmentIds, assigneeIds, reviewerId]);
+    const [initial] = useState(snapshot);
+    const dirty = snapshot !== initial;
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+        <Overlay onDismiss={onClose} dirty={dirty}>
             <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                     <h2 className="flex items-center gap-2 font-semibold text-gray-900">
@@ -272,6 +278,6 @@ export function TaskFormModal({
                     </button>
                 </div>
             </div>
-        </div>
+        </Overlay>
     );
 }

@@ -1,13 +1,17 @@
+import { Overlay } from './Overlay';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
 /**
  * The detail window every module uses: a header (badges, title, icon actions),
  * the work on the left and the facts on the right, tinted by status.
+ * Closes on the X, a click outside, or Escape.
  */
 export function DetailModal({
-    above, badges, title, actions, loading, missing, main, side, sideClass = 'bg-gray-50/60', children,
+    onClose, above, badges, title, actions, loading, missing, main, side, sideClass = 'bg-gray-50/60', children,
 }: {
+    /** Close: the X, a click outside, or Escape. */
+    onClose: () => void;
     /** Small line above the badges, e.g. a link back to the parent. */
     above?: ReactNode;
     badges?: ReactNode;
@@ -23,7 +27,7 @@ export function DetailModal({
     children?: ReactNode;
 }) {
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+        <Overlay onDismiss={onClose}>
             <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
                 <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-6 py-4">
                     <div className="min-w-0">
@@ -46,7 +50,7 @@ export function DetailModal({
                 )}
             </div>
             {children}
-        </div>
+        </Overlay>
     );
 }
 

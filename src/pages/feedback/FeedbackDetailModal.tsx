@@ -98,6 +98,7 @@ export function FeedbackDetailModal({
 
     return (
         <DetailModal
+            onClose={onClose}
             badges={cfg && <StatusPill style={cfg} />}
             title={f?.title ?? 'Feedback'}
             actions={

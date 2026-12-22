@@ -8,3 +8,4 @@ export * from './ListCard';
 export * from './EmptyState';
 export * from './Avatar';
 export * from './DetailModal';
+export * from './Overlay';

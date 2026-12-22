@@ -1,3 +1,4 @@
+import { Overlay } from '../../components/ui';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Search, UserPlus, X, Check } from 'lucide-react';
@@ -47,7 +48,7 @@ export function InviteUserModal({
         : '';
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+        <Overlay onDismiss={onClose} dirty={email.trim() !== ''}>
             <div className="w-full max-w-md rounded-lg bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                     <h2 className="flex items-center gap-2 font-semibold text-gray-900">
@@ -112,6 +113,6 @@ export function InviteUserModal({
                     </button>
                 </div>
             </div>
-        </div>
+        </Overlay>
     );
 }
