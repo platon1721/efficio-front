@@ -372,3 +372,114 @@ export interface CreateFeedbackRequest {
 
 // Feedback uses the shared shape; alias keeps the feedback-api naming.
 export type FeedbackComment = Comment;
+
+
+// ==================== Tasks ====================
+
+export type TaskPriority = 'Low' | 'Medium' | 'High';
+
+/** Stored state. */
+export type TaskStatus = 'Open' | 'WaitingForReview' | 'Rejected' | 'Completed' | 'Cancelled';
+
+/** What users see: Open is split into Scheduled / Active by the start time. */
+export type TaskDisplayStatus =
+    | 'Scheduled'
+    | 'Active'
+    | 'WaitingForReview'
+    | 'Rejected'
+    | 'Completed'
+    | 'Cancelled';
+
+export interface TaskPerson {
+    userId: string;
+    name?: string;
+    /** Assignees only: how they got the task. */
+    source?: 'Direct' | 'Claimed' | null;
+}
+
+export type TaskSubmissionDecision = 'NotRequired' | 'Pending' | 'Approved' | 'Rejected';
+
+export interface TaskSubmission {
+    id: string;
+    notes?: string;
+    decision: TaskSubmissionDecision;
+    submittedById: string;
+    submittedByName?: string;
+    submittedAt: string;
+    decidedByName?: string;
+    decidedAt?: string;
+    decisionComment?: string;
+}
+
+export interface Task {
+    id: string;
+    parentTaskId?: string;
+    parentTitle?: string;
+    departmentId: string;
+    departmentName?: string;
+
+    title: string;
+    description?: string;
+    /** Effective schedule: a subtask shows its parent's. */
+    startAt?: string;
+    deadline?: string;
+
+    priority: TaskPriority;
+    status: TaskStatus;
+    displayStatus: TaskDisplayStatus;
+    isOverdue: boolean;
+    isContainer: boolean;
+    isInPool: boolean;
+
+    assignees: TaskPerson[];
+    reviewer?: TaskPerson | null;
+
+    authorId: string;
+    authorName?: string;
+    createdAt: string;
+    completedAt?: string;
+    completedByName?: string;
+    cancelledAt?: string;
+    lastRejectionReason?: string;
+
+    subTaskCount: number;
+    subTaskCompletedCount: number;
+    subTasks: Task[];
+    submissions: TaskSubmission[];
+
+    canEdit: boolean;
+    canAddSubTask: boolean;
+    canClaim: boolean;
+    canSubmit: boolean;
+    canReview: boolean;
+    canCancel: boolean;
+    canRestore: boolean;
+    canDelete: boolean;
+}
+
+export interface CreateTaskRequest {
+    parentTaskId?: string;
+    departmentIds: string[];
+    title: string;
+    description?: string;
+    startAt?: string;
+    deadline?: string;
+    priority: TaskPriority;
+    assigneeIds: string[];
+    reviewerId?: string;
+    relatedFeedbackId?: string;
+}
+
+export interface CreateTaskResponse {
+    ids: string[];
+}
+
+export interface UpdateTaskRequest {
+    title: string;
+    description?: string;
+    startAt?: string;
+    deadline?: string;
+    priority: TaskPriority;
+    assigneeIds: string[];
+    reviewerId?: string;
+}
