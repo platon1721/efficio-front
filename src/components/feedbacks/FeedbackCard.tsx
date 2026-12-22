@@ -1,4 +1,4 @@
-import { Building2, Tag } from 'lucide-react';
+import { Building2, Tag, ListChecks } from 'lucide-react';
 import type { Feedback } from '../../types/api';
 import { ListCard, AsidePerson, Avatar, Chip } from '../ui';
 import { statusConfig } from './FeedbackStatusConfig';
@@ -18,6 +18,11 @@ export function FeedbackCard({ feedback, timeAgo, onOpen }: {
             onOpen={onOpen}
             meta={
                 <>
+                    {feedback.linkedTaskId && (
+                        <Chip icon={ListChecks} tone="emerald" title={feedback.linkedTaskTitle}>
+                            Task {feedback.linkedTaskStatus === 'Completed' ? 'done' : feedback.linkedTaskStatus === 'Cancelled' ? 'cancelled' : 'in progress'}
+                        </Chip>
+                    )}
                     {feedback.departments.map((d) => <Chip key={d.departmentId} icon={Building2} tone="blue">{d.name}</Chip>)}
                     {feedback.tags.map((t) => <Chip key={t} icon={Tag}>{t}</Chip>)}
                 </>

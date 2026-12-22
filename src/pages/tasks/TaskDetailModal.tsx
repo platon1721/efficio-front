@@ -1,16 +1,22 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
     X, Trash2, Pencil, Hand, Send, CheckCircle2, RotateCcw, Ban, Undo2, ChevronLeft,
-    Calendar, CalendarClock, Building2, ShieldCheck, Flag, Clock,
+    Calendar, CalendarClock, Building2, ShieldCheck, Flag, Clock, CalendarPlus, Hourglass, MessageSquare,
+    AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { tasksApi } from '../../api/tasks';
 import { getApiError } from '../../api/client';
-import type { Task } from '../../types/api';
+import type { Task, TaskDeadlineChange, TaskExtensionRequest } from '../../types/api';
+import { useAuth } from '../../auth/AuthProvider';
+import { timeAgo } from '../../utils/timeAgo';
+import { DeadlineDialog } from '../../components/tasks/DeadlineDialog';
 import { PriorityBadge } from '../../components/tasks/TaskBadges';
 import {
-    DetailModal, IconButton, ActionButton, InfoRow, InfoList, SideHeading, Avatar, StatusPill, Chip,
+    DetailModal, DetailSection, IconButton, ActionButton, InfoRow, InfoList, SideHeading, Avatar, StatusPill, Chip,
+    Discussion,
 } from '../../components/ui';
 import { dueInfo, dueToneClass } from '../../utils/taskTiming';
 import { taskStatusConfig } from '../../components/tasks/taskStatusConfig';
@@ -20,7 +26,7 @@ import { TaskTextDialog } from '../../components/tasks/TaskTextDialog';
 import { TaskFormModal, type TaskFormMode } from './TaskFormModal';
 import { formatDateTime } from '../../utils/dateTime';
 
-type Dialog = 'submit' | 'approve' | 'reject' | null;
+type Dialog = 'submit' | 'approve' | 'reject' | 'deadline' | 'askTime' | 'approveOther' | 'decline' | null;
 
 /**
  * Task detail in the shared DetailModal. The buttons come from the server's
@@ -39,9 +45,25 @@ export function TaskDetailModal({
     const [dialog, setDialog] = useState<Dialog>(null);
     const [form, setForm] = useState<TaskFormMode | null>(null);
 
+    const { user } = useAuth();
+
     const { data: t, isLoading, isError } = useQuery({
         queryKey: ['task', tenantId, taskId],
         queryFn: () => tasksApi.getById(tenantId, taskId),
+    });
+
+    const commentsKey = ['task-comments', tenantId, taskId];
+    const { data: comments = [] } = useQuery({
+        queryKey: commentsKey,
+        queryFn: () => tasksApi.getComments(tenantId, taskId),
+    });
+    const talk = useMutation({
+        mutationFn: (run: () => Promise<unknown>) => run(),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: commentsKey }),
+        onError: (e) => {
+            toast.error(getApiError(e).detail ?? 'Could not save the comment');
+            queryClient.invalidateQueries({ queryKey: commentsKey });
+        },
     });
 
     const refresh = () => {
@@ -80,6 +102,7 @@ export function TaskDetailModal({
     };
 
     const cfg = t ? taskStatusConfig[t.displayStatus] : null;
+    const isMine = !!t && !!user && t.assignees.some((a) => a.userId === user.id);
 
     return (
         <DetailModal
@@ -108,6 +131,16 @@ export function TaskDetailModal({
             sideClass={cfg?.bg}
             main={t && (
                 <>
+                    {t.relatedFeedbackId && (
+                        <Link
+                            to={`/feedback?open=${t.relatedFeedbackId}`}
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                        >
+                            <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">From feedback: {t.relatedFeedbackTitle ?? 'open feedback'}</span>
+                        </Link>
+                    )}
+
                     {t.description
                         ? <p className="whitespace-pre-wrap text-sm text-gray-700">{t.description}</p>
                         : <p className="text-sm text-gray-400">No description.</p>}
@@ -125,12 +158,39 @@ export function TaskDetailModal({
                         </p>
                     )}
 
+                    {t.pendingExtension && (
+                        <PendingExtensionCard
+                            request={t.pendingExtension}
+                            canDecide={t.canDecideExtension}
+                            busy={act.isPending}
+                            onApprove={() => run(() => tasksApi.decideExtension(tenantId, t.id, true), 'Deadline extended')}
+                            onApproveOther={() => setDialog('approveOther')}
+                            onDecline={() => setDialog('decline')}
+                        />
+                    )}
+
+                    {t.isOverdue && isMine && !t.canChangeDeadline && (
+                        <p className="flex items-start gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                            The deadline has passed, so the result can't be submitted. Ask {t.authorName ?? 'the task owner'} to reopen the task.
+                        </p>
+                    )}
+
                     <div className="flex flex-wrap gap-2">
                         {t.canClaim && <ActionButton icon={Hand} label="Claim task" tone="blue" onClick={() => run(() => tasksApi.claim(tenantId, t.id), 'Task claimed')} />}
                         {t.canSubmit && <ActionButton icon={Send} label={t.reviewer ? 'Submit for review' : 'Mark as done'} tone="emerald" onClick={() => setDialog('submit')} />}
                         {t.canReview && <ActionButton icon={CheckCircle2} label="Approve" tone="violet" onClick={() => setDialog('approve')} />}
                         {t.canReview && <ActionButton icon={RotateCcw} label="Send back" tone="rose" onClick={() => setDialog('reject')} />}
                         {t.canCancel && <ActionButton icon={Ban} label="Cancel task" tone="outline" onClick={() => confirm('Cancel this task? It can be restored later.') && run(() => tasksApi.cancel(tenantId, t.id), 'Task cancelled')} />}
+                        {t.canRequestExtension && <ActionButton icon={Hourglass} label="Ask for more time" tone="outline" onClick={() => setDialog('askTime')} />}
+                        {t.canChangeDeadline && (
+                            <ActionButton
+                                icon={CalendarPlus}
+                                label={t.isOverdue ? 'Reopen with new deadline' : 'Change deadline'}
+                                tone={t.isOverdue ? 'emerald' : 'outline'}
+                                onClick={() => setDialog('deadline')}
+                            />
+                        )}
                         {t.canRestore && <ActionButton icon={Undo2} label="Restore" tone="outline" onClick={() => run(() => tasksApi.restore(tenantId, t.id), 'Task restored')} />}
                     </div>
 
@@ -146,6 +206,23 @@ export function TaskDetailModal({
                     )}
 
                     <SubmissionHistory submissions={t.submissions} />
+
+                    <DetailSection
+                        divided
+                        title={<>Comments <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">{comments.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0)}</span></>}
+                    >
+                        <Discussion
+                            comments={comments}
+                            currentUserId={user?.id}
+                            timeAgo={timeAgo}
+                            allowReplies
+                            questionLabel={isMine ? `Ask ${t.authorName?.split(' ')[0] ?? 'the owner'}` : undefined}
+                            busy={talk.isPending}
+                            onAdd={(body, o) => talk.mutate(() => tasksApi.addComment(tenantId, t.id, body, { isQuestion: o.isQuestion, parentCommentId: o.parentId }))}
+                            onEdit={(id, body) => talk.mutate(() => tasksApi.editComment(tenantId, t.id, id, body))}
+                            onDelete={(id) => talk.mutate(() => tasksApi.deleteComment(tenantId, t.id, id))}
+                        />
+                    </DetailSection>
                 </>
             )}
             side={t && (
@@ -191,6 +268,8 @@ export function TaskDetailModal({
                             )}
                         </InfoList>
                     </div>
+
+                    <DeadlineHistory changes={t.deadlineChanges} requests={t.extensionRequests} />
                 </>
             )}
         >
@@ -230,6 +309,59 @@ export function TaskDetailModal({
                     onClose={() => setDialog(null)}
                 />
             )}
+            {t && dialog === 'deadline' && (
+                <DeadlineDialog
+                    title={t.isOverdue ? 'Reopen with a new deadline' : 'Change deadline'}
+                    description={t.parentTaskId
+                        ? 'Subtasks share the main task\'s deadline, so this changes it for the whole task.'
+                        : 'Everyone working on the task is told about the new deadline.'}
+                    initial={t.deadline}
+                    noteLabel="Reason"
+                    notePlaceholder="Why the deadline changes"
+                    confirmLabel={t.isOverdue ? 'Reopen' : 'Save deadline'}
+                    busy={act.isPending}
+                    onConfirm={(deadline, note) => run(() => tasksApi.changeDeadline(tenantId, t.id, deadline, note || undefined), t.isOverdue ? 'Task reopened' : 'Deadline changed')}
+                    onClose={() => setDialog(null)}
+                />
+            )}
+            {t && dialog === 'askTime' && (
+                <DeadlineDialog
+                    title="Ask for more time"
+                    description={`${t.authorName ?? 'The task owner'} decides. The deadline stays as it is until then.`}
+                    initial={t.deadline}
+                    minimum={t.deadline}
+                    noteLabel="Why do you need more time?"
+                    noteRequired
+                    confirmLabel="Send request"
+                    busy={act.isPending}
+                    onConfirm={(deadline, note) => run(() => tasksApi.requestExtension(tenantId, t.id, deadline, note), 'Request sent')}
+                    onClose={() => setDialog(null)}
+                />
+            )}
+            {t?.pendingExtension && dialog === 'approveOther' && (
+                <DeadlineDialog
+                    title="Approve with another date"
+                    description={`${t.pendingExtension.requestedByName ?? 'The assignee'} asked for ${formatDateTime(t.pendingExtension.proposedDeadline)}.`}
+                    initial={t.pendingExtension.proposedDeadline}
+                    noteLabel="Comment"
+                    confirmLabel="Approve"
+                    busy={act.isPending}
+                    onConfirm={(deadline, note) => run(() => tasksApi.decideExtension(tenantId, t.id, true, deadline, note || undefined), 'Deadline extended')}
+                    onClose={() => setDialog(null)}
+                />
+            )}
+            {t && dialog === 'decline' && (
+                <TaskTextDialog
+                    title="Decline the request"
+                    description="The deadline stays as it is."
+                    label="Comment"
+                    confirmLabel="Decline"
+                    tone="rose"
+                    busy={act.isPending}
+                    onConfirm={(comment) => run(() => tasksApi.decideExtension(tenantId, t.id, false, undefined, comment || undefined), 'Request declined')}
+                    onClose={() => setDialog(null)}
+                />
+            )}
             {form && (
                 <TaskFormModal
                     tenantId={tenantId}
@@ -252,6 +384,79 @@ function DueBox({ task }: { task: Task }) {
                 <span className={`text-2xl font-bold tabular-nums ${dueToneClass[due.tone]}`}>{due.value}</span>
                 <span className={`text-sm ${due.tone === 'late' ? 'font-semibold text-red-600' : 'text-gray-500'}`}>{due.caption}</span>
             </div>
+        </div>
+    );
+}
+
+/** An assignee's open request for more time; the owner answers it here. */
+function PendingExtensionCard({ request, canDecide, busy, onApprove, onApproveOther, onDecline }: {
+    request: TaskExtensionRequest;
+    canDecide: boolean;
+    busy: boolean;
+    onApprove: () => void;
+    onApproveOther: () => void;
+    onDecline: () => void;
+}) {
+    return (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+            <p className="flex items-center gap-2 font-semibold text-amber-900">
+                <Hourglass className="h-4 w-4" />
+                {request.requestedByName ?? 'An assignee'} asks for more time, until {formatDateTime(request.proposedDeadline)}
+            </p>
+            <p className="mt-1 whitespace-pre-wrap text-amber-900/80">{request.reason}</p>
+            {canDecide ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                    <ActionButton icon={CheckCircle2} label="Approve" tone="emerald" disabled={busy} onClick={onApprove} />
+                    <ActionButton icon={CalendarPlus} label="Another date" tone="outline" disabled={busy} onClick={onApproveOther} />
+                    <ActionButton icon={X} label="Decline" tone="outline" disabled={busy} onClick={onDecline} />
+                </div>
+            ) : (
+                <p className="mt-2 text-xs text-amber-800">Waiting for the task owner's answer. Asked {timeAgo(request.requestedAt)}.</p>
+            )}
+        </div>
+    );
+}
+
+const changeLabel: Record<TaskDeadlineChange['kind'], string> = {
+    Edited: 'changed',
+    Extended: 'extended',
+    RequestApproved: 'approved more time',
+};
+
+/** Deadline changes and declined requests, newest first. */
+function DeadlineHistory({ changes = [], requests = [] }: { changes?: TaskDeadlineChange[]; requests?: TaskExtensionRequest[] }) {
+    const declined = requests.filter((r) => r.status === 'Declined');
+    if (changes.length === 0 && declined.length === 0) return null;
+    const items = [
+        ...changes.map((c) => ({
+            key: c.id, at: c.changedAt,
+            title: `${c.changedByName ?? 'Someone'} ${changeLabel[c.kind]}`,
+            detail: `${c.oldDeadline ? formatDateTime(c.oldDeadline) : '—'} → ${formatDateTime(c.newDeadline)}`,
+            note: c.reason, tone: 'bg-emerald-500',
+        })),
+        ...declined.map((r) => ({
+            key: r.id, at: r.decidedAt ?? r.requestedAt,
+            title: `${r.decidedByName ?? 'Owner'} declined more time`,
+            detail: `${r.requestedByName ?? 'Assignee'} asked for ${formatDateTime(r.proposedDeadline)}`,
+            note: r.decisionComment, tone: 'bg-gray-300',
+        })),
+    ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+
+    return (
+        <div className="border-t border-black/5 pt-4">
+            <SideHeading>Deadline history</SideHeading>
+            <ol className="space-y-3">
+                {items.map((i) => (
+                    <li key={i.key} className="flex gap-2.5 text-xs">
+                        <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${i.tone}`} />
+                        <div className="min-w-0">
+                            <p className="text-gray-700"><span className="font-semibold">{i.title}</span> · {timeAgo(i.at)}</p>
+                            <p className="text-gray-500">{i.detail}</p>
+                            {i.note && <p className="mt-0.5 italic text-gray-500">“{i.note}”</p>}
+                        </div>
+                    </li>
+                ))}
+            </ol>
         </div>
     );
 }

@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, Building2, Tag, CheckCircle2, Clock, User, Trash2, Target, Pencil, ShieldCheck, Lock, UserPlus } from 'lucide-react';
+import { X, Building2, Tag, CheckCircle2, Clock, User, Trash2, Target, Pencil, ShieldCheck, Lock, UserPlus, ListPlus, ListChecks } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../auth/AuthProvider';
 import { feedbackApi } from '../../api/feedback';
@@ -9,8 +10,13 @@ import { timeAgo } from '../../utils/timeAgo';
 import { statusConfig } from '../../components/feedbacks/FeedbackStatusConfig';
 import {
     DetailModal, DetailSection, IconButton, ActionButton, InfoRow, InfoList, SideHeading, ActivityItem, StatusPill, Chip,
+    Discussion,
 } from '../../components/ui';
-import { CommentList } from '../../components/feedbacks/CommentList';
+import { TaskFormModal } from '../tasks/TaskFormModal';
+
+const taskStatusLabel: Record<string, string> = {
+    Open: 'open', WaitingForReview: 'in review', Rejected: 'sent back', Completed: 'done', Cancelled: 'cancelled',
+};
 
 /**
  * Feedback detail in the shared DetailModal. Opening it marks the item Reviewed (server-side, first time).
@@ -32,6 +38,8 @@ export function FeedbackDetailModal({
 }) {
     const queryClient = useQueryClient();
     const { user } = useAuth();
+    const navigate = useNavigate();
+    const [creatingTask, setCreatingTask] = useState(false);
 
     // Fetching by id marks it Reviewed on the server.
     const { data: f, isLoading, isSuccess } = useQuery({
@@ -129,9 +137,28 @@ export function FeedbackDetailModal({
                         </div>
                     )}
 
+                    {f.linkedTaskId && (
+                        <Link
+                            to={`/tasks?open=${f.linkedTaskId}`}
+                            className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm hover:bg-emerald-100"
+                        >
+                            <ListChecks className="h-4 w-4 shrink-0 text-emerald-700" />
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate font-medium text-emerald-900">{f.linkedTaskTitle}</span>
+                                <span className="text-xs text-emerald-800/80">
+                                    Task · {taskStatusLabel[f.linkedTaskStatus ?? 'Open'] ?? f.linkedTaskStatus}
+                                </span>
+                            </span>
+                            <span className="text-xs font-medium text-emerald-700">Open task</span>
+                        </Link>
+                    )}
+
                     {f.status !== 'Closed' && (
                         <div className="flex flex-wrap gap-2">
-                            <ActionButton icon={Lock} label="Close feedback" tone="dark" disabled={close.isPending} onClick={() => close.mutate()} />
+                            {!f.linkedTaskId && (
+                                <ActionButton icon={ListPlus} label="Create task" tone="emerald" onClick={() => setCreatingTask(true)} />
+                            )}
+                            <ActionButton icon={Lock} label="Close feedback" tone={f.linkedTaskId ? 'dark' : 'outline'} disabled={close.isPending} onClick={() => close.mutate()} />
                         </div>
                     )}
 
@@ -139,14 +166,14 @@ export function FeedbackDetailModal({
                         divided
                         title={<>Comments <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">{comments?.length ?? 0}</span></>}
                     >
-                        <CommentList
+                        <Discussion
                             comments={comments ?? []}
                             currentUserId={user?.id}
+                            timeAgo={timeAgo}
+                            busy={addComment.isPending}
                             onAdd={(body) => addComment.mutate(body)}
                             onEdit={(commentId, body) => editComment.mutate({ commentId, body })}
                             onDelete={(commentId) => deleteComment.mutate(commentId)}
-                            isAdding={addComment.isPending}
-                            timeAgo={timeAgo}
                         />
                     </DetailSection>
                 </>
@@ -196,6 +223,25 @@ export function FeedbackDetailModal({
                     </div>
                 </>
             )}
-        />
+        >
+            {f && creatingTask && (
+                <TaskFormModal
+                    tenantId={tenantId}
+                    mode={{
+                        kind: 'create',
+                        fromFeedback: { id: f.id, title: f.title, body: f.body, departmentIds: f.departments.map((d) => d.departmentId) },
+                    }}
+                    onClose={() => setCreatingTask(false)}
+                    onSaved={(ids) => {
+                        setCreatingTask(false);
+                        queryClient.invalidateQueries({ queryKey: ['feedback'] });
+                        queryClient.invalidateQueries({ queryKey: ['tasks'] });
+                        onChanged();
+                        onClose();
+                        navigate(`/tasks?open=${ids[0]}`);
+                    }}
+                />
+            )}
+        </DetailModal>
     );
 }

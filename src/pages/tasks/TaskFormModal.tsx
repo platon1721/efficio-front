@@ -1,7 +1,7 @@
 import { Overlay } from '../../components/ui';
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { ClipboardList, X, CalendarClock } from 'lucide-react';
+import { ClipboardList, X, CalendarClock, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import { departmentsApi } from '../../api/departments';
 import { departmentMembersApi } from '../../api/departmentMembers';
@@ -13,8 +13,16 @@ import { PeoplePicker, type PersonOption } from '../../components/tasks/PeoplePi
 import { toLocalInput, fromLocalInput, formatDateTime } from '../../utils/dateTime';
 
 export type TaskFormMode =
-    | { kind: 'create'; parent?: Task; defaultDepartmentId?: string }
+    | { kind: 'create'; parent?: Task; defaultDepartmentId?: string; fromFeedback?: FeedbackSource }
     | { kind: 'edit'; task: Task };
+
+/** Feedback a new task is created from: prefills the form and links the two. */
+export interface FeedbackSource {
+    id: string;
+    title: string;
+    body: string;
+    departmentIds: string[];
+}
 
 const personName = (p: { firstName?: string; lastName?: string; email: string }) =>
     `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || p.email;
@@ -36,15 +44,17 @@ export function TaskFormModal({
     const parent = mode.kind === 'create' ? mode.parent : undefined;
     const isSubTask = !!parent || !!editing?.parentTaskId;
     const isContainer = !!editing?.isContainer;
+    const fromFeedback = mode.kind === 'create' ? mode.fromFeedback : undefined;
 
-    const [title, setTitle] = useState(editing?.title ?? '');
-    const [description, setDescription] = useState(editing?.description ?? '');
+    const [title, setTitle] = useState(editing?.title ?? fromFeedback?.title ?? '');
+    const [description, setDescription] = useState(editing?.description ?? fromFeedback?.body ?? '');
     const [startAt, setStartAt] = useState(editing ? toLocalInput(editing.startAt) : '');
     const [deadline, setDeadline] = useState(editing ? toLocalInput(editing.deadline) : '');
     const [priority, setPriority] = useState<TaskPriority>(editing?.priority ?? parent?.priority ?? 'Medium');
     const [departmentIds, setDepartmentIds] = useState<string[]>(() => {
         if (editing) return [editing.departmentId];
         if (parent) return [parent.departmentId];
+        if (fromFeedback) return fromFeedback.departmentIds.slice(0, 1);
         return mode.kind === 'create' && mode.defaultDepartmentId ? [mode.defaultDepartmentId] : [];
     });
     const [assigneeIds, setAssigneeIds] = useState<string[]>(
@@ -100,6 +110,7 @@ export function TaskFormModal({
                 ...common,
                 parentTaskId: parent?.id,
                 departmentIds: parent ? [] : departmentIds,
+                relatedFeedbackId: fromFeedback?.id,
             });
             return created.ids;
         },
@@ -139,6 +150,15 @@ export function TaskFormModal({
                     {parent && (
                         <p className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600">
                             Part of <span className="font-semibold">{parent.title}</span>
+                        </p>
+                    )}
+                    {fromFeedback && (
+                        <p className="flex items-start gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-800">
+                            <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            <span>
+                                From feedback <span className="font-semibold">{fromFeedback.title}</span>. The feedback moves to
+                                In progress now and closes when this task is done.
+                            </span>
                         </p>
                     )}
 
@@ -208,16 +228,20 @@ export function TaskFormModal({
 
                     {!isSubTask && !editing && (
                         <div>
-                            <label className="block text-sm font-medium text-gray-700">Departments <span className="text-red-500">*</span></label>
+                            <label className="block text-sm font-medium text-gray-700">
+                                {fromFeedback ? 'Department' : 'Departments'} <span className="text-red-500">*</span>
+                            </label>
                             <div className="mt-1">
                                 <PeoplePicker
                                     options={departmentOptions}
                                     value={departmentIds}
                                     onChange={(ids) => {
-                                        setDepartmentIds(ids);
-                                        if (ids.length !== 1) setAssigneeIds([]);
+                                        // A task from feedback goes to exactly one department.
+                                        const next = fromFeedback ? ids.slice(-1) : ids;
+                                        setDepartmentIds(next);
+                                        if (next.length !== 1) setAssigneeIds([]);
                                     }}
-                                    placeholder="Add a department…"
+                                    placeholder={fromFeedback && departmentIds.length ? 'Change department…' : 'Add a department…'}
                                 />
                             </div>
                             {departmentIds.length > 1 && (

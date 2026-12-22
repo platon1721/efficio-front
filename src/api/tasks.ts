@@ -4,6 +4,7 @@ import type {
     CreateTaskRequest,
     CreateTaskResponse,
     UpdateTaskRequest,
+    TaskComment,
 } from '../types/api';
 
 const base = (tenantId: string) => `/tenants/${tenantId}/tasks`;
@@ -62,5 +63,45 @@ export const tasksApi = {
     /** Deleting the last subtask also deletes its parent; that needs confirmParentDelete. */
     remove: async (tenantId: string, id: string, confirmParentDelete = false): Promise<void> => {
         await api.delete(`${base(tenantId)}/${id}`, { params: { confirmParentDelete } });
+    },
+
+    /** Owner sets a new future deadline: extend, or reopen an overdue task. */
+    changeDeadline: async (tenantId: string, id: string, deadline: string, reason?: string): Promise<Task> => {
+        const { data } = await api.post<Task>(`${base(tenantId)}/${id}/deadline`, { deadline, reason });
+        return data;
+    },
+
+    /** Assignee asks for more time; the deadline changes only if the owner approves. */
+    requestExtension: async (tenantId: string, id: string, proposedDeadline: string, reason: string): Promise<Task> => {
+        const { data } = await api.post<Task>(`${base(tenantId)}/${id}/extension-requests`, { proposedDeadline, reason });
+        return data;
+    },
+
+    decideExtension: async (
+        tenantId: string, id: string, approve: boolean, deadline?: string, comment?: string,
+    ): Promise<Task> => {
+        const { data } = await api.post<Task>(`${base(tenantId)}/${id}/extension-requests/decision`, { approve, deadline, comment });
+        return data;
+    },
+
+    getComments: async (tenantId: string, id: string): Promise<TaskComment[]> => {
+        const { data } = await api.get<TaskComment[]>(`${base(tenantId)}/${id}/comments`);
+        return data;
+    },
+
+    addComment: async (
+        tenantId: string, id: string, body: string, opts: { isQuestion?: boolean; parentCommentId?: string } = {},
+    ): Promise<TaskComment[]> => {
+        const { data } = await api.post<TaskComment[]>(`${base(tenantId)}/${id}/comments`, { body, ...opts });
+        return data;
+    },
+
+    editComment: async (tenantId: string, id: string, commentId: string, body: string): Promise<TaskComment[]> => {
+        const { data } = await api.put<TaskComment[]>(`${base(tenantId)}/${id}/comments/${commentId}`, { body });
+        return data;
+    },
+
+    deleteComment: async (tenantId: string, id: string, commentId: string): Promise<void> => {
+        await api.delete(`${base(tenantId)}/${id}/comments/${commentId}`);
     },
 };

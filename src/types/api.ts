@@ -360,6 +360,10 @@ export interface Feedback {
     closedByName?: string;
     closedAt?: string;
     departments: FeedbackDepartmentRef[];
+    /** The task created from this feedback, if any. */
+    linkedTaskId?: string;
+    linkedTaskTitle?: string;
+    linkedTaskStatus?: TaskStatus;
 }
 
 export interface CreateFeedbackRequest {
@@ -447,6 +451,14 @@ export interface Task {
     subTasks: Task[];
     submissions: TaskSubmission[];
 
+    /** Detail only: requests for more time and the deadline's history. */
+    extensionRequests: TaskExtensionRequest[];
+    pendingExtension?: TaskExtensionRequest | null;
+    deadlineChanges: TaskDeadlineChange[];
+
+    relatedFeedbackId?: string;
+    relatedFeedbackTitle?: string;
+
     canEdit: boolean;
     canAddSubTask: boolean;
     canClaim: boolean;
@@ -455,6 +467,48 @@ export interface Task {
     canCancel: boolean;
     canRestore: boolean;
     canDelete: boolean;
+    canChangeDeadline: boolean;
+    canRequestExtension: boolean;
+    canDecideExtension: boolean;
+}
+
+export interface TaskExtensionRequest {
+    id: string;
+    proposedDeadline: string;
+    reason: string;
+    status: 'Pending' | 'Approved' | 'Declined';
+    requestedById: string;
+    requestedByName?: string;
+    requestedAt: string;
+    decidedByName?: string;
+    decidedAt?: string;
+    approvedDeadline?: string;
+    decisionComment?: string;
+}
+
+export interface TaskDeadlineChange {
+    id: string;
+    oldDeadline?: string;
+    newDeadline: string;
+    kind: 'Edited' | 'Extended' | 'RequestApproved';
+    reason?: string;
+    changedByName?: string;
+    changedAt: string;
+}
+
+export interface TaskComment {
+    id: string;
+    parentCommentId?: string;
+    body: string;
+    isQuestion: boolean;
+    isAnswered: boolean;
+    authorId: string;
+    authorName?: string;
+    createdAt: string;
+    editedAt?: string;
+    canEdit: boolean;
+    canDelete: boolean;
+    replies: TaskComment[];
 }
 
 export interface CreateTaskRequest {
