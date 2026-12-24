@@ -6,7 +6,7 @@ import type { TaskScope, TaskStateFilter } from './TaskFilterTabs';
 
 /** The four "needs attention" counts at the top of the Tasks page. */
 export function taskFocusTiles(tasks: Task[], userId: string | undefined, pick: (s: TaskScope, st: TaskStateFilter) => void): StatTileItem[] {
-    const open = tasks.filter((t) => t.status !== 'Completed' && t.status !== 'Cancelled');
+    const open = tasks.filter((t) => t.status !== 'Completed' && t.status !== 'Cancelled' && t.status !== 'Draft');
     const reviewable = [...open, ...open.flatMap((t) => t.subTasks)]
         .filter((t) => t.status === 'WaitingForReview' && t.reviewer?.userId === userId);
     return [

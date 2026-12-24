@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListChecks, ListTodo, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAccess } from '../../access/AccessProvider';
 import { useAuth } from '../../auth/AuthProvider';
 import { tasksApi } from '../../api/tasks';
-import type { TaskPerson } from '../../types/api';
+import type { Task, TaskPerson } from '../../types/api';
 import { TaskCard } from '../../components/tasks/TaskCard';
 import {
     scopeTabs, stateOptions, matchesScope, matchesState, matchesSearch, matchesExtra, compareTasks, noExtraFilters,
@@ -14,10 +15,10 @@ import {
 import { taskFocusTiles } from '../../components/tasks/TaskFocus';
 import { PageHeader, PrimaryButton, StatTiles, UnderlineTabs, EmptyState, CardList } from '../../components/ui';
 import { TaskToolbar } from '../../components/tasks/TaskToolbar';
-import { TaskFormModal } from './TaskFormModal';
+import { TaskComposer } from './TaskComposer';
 import { TaskDetailModal } from './TaskDetailModal';
 
-const SCOPES: TaskScope[] = ['all', 'mine', 'review', 'pool', 'created'];
+const SCOPES: TaskScope[] = ['all', 'mine', 'review', 'pool', 'created', 'drafts'];
 
 export function TasksPage() {
     const { context, activeTenant, activeDepartment, isAllContexts } = useAccess();
@@ -30,7 +31,8 @@ export function TasksPage() {
     const [extra, setExtra] = useState<TaskExtraFilters>(noExtraFilters);
     const [sort, setSort] = useState<TaskSort>('deadline');
     const [search, setSearch] = useState('');
-    const [creating, setCreating] = useState(false);
+    /** The composer: a new task (no draft) or a draft to continue. */
+    const [composer, setComposer] = useState<{ draft?: Task } | null>(null);
     const [openId, setOpenId] = useState<string | null>(null);
 
     const tenant = activeTenant ?? context?.tenants.find((t) => t.workDepartments.length > 0) ?? null;
@@ -53,7 +55,7 @@ export function TasksPage() {
         if (open) setOpenId(open);
         if (sc && SCOPES.includes(sc as TaskScope)) setScope(sc as TaskScope);
         if (st && stateOptions.some((o) => o.value === st)) setState(st as TaskStateFilter);
-        if (isNew) setCreating(true);
+        if (isNew) setComposer({});
         ['open', 'scope', 'state', 'new'].forEach((k) => searchParams.delete(k));
         setSearchParams(searchParams, { replace: true });
     }, [searchParams, setSearchParams]);
@@ -70,6 +72,12 @@ export function TasksPage() {
         return [...map.values()].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
     }, [tasks]);
 
+    // A link to a draft (e.g. from feedback) opens it in the composer, not the detail view.
+    useEffect(() => {
+        const draft = openId ? tasks.find((t) => t.id === openId && t.status === 'Draft') : undefined;
+        if (draft) { setOpenId(null); setComposer({ draft }); }
+    }, [openId, tasks]);
+
     const refresh = () => queryClient.invalidateQueries({ queryKey: ['tasks', tenantId] });
 
     if (!tenantId) {
@@ -78,11 +86,12 @@ export function TasksPage() {
 
     const inDepartment = tasks.filter((t) => department === 'all' || t.departmentId === department);
     const visible = inDepartment
-        .filter((t) => matchesScope(t, scope, user?.id) && matchesState(t, state) && matchesExtra(t, extra) && matchesSearch(t, search))
+        .filter((t) => matchesScope(t, scope, user?.id) && (scope === 'drafts' || matchesState(t, state))
+            && matchesExtra(t, extra) && matchesSearch(t, search))
         .sort(compareTasks(sort));
 
     const scopeCounts = Object.fromEntries(
-        SCOPES.map((k) => [k, inDepartment.filter((t) => matchesScope(t, k, user?.id) && matchesState(t, 'open')).length]),
+        SCOPES.map((k) => [k, inDepartment.filter((t) => matchesScope(t, k, user?.id) && (k === 'drafts' || matchesState(t, 'open'))).length]),
     ) as Record<TaskScope, number>;
 
     const filtered = scope !== 'all' || state !== 'any' || department !== 'all' || search.trim() !== ''
@@ -98,13 +107,13 @@ export function TasksPage() {
                 tone="emerald"
                 title="Tasks"
                 subtitle={`${tenant?.name ?? ''}${isAllContexts ? ' · all departments' : activeDepartment ? ` · ${activeDepartment.name}` : ''}`}
-                action={<PrimaryButton icon={Plus} onClick={() => setCreating(true)}>Add task</PrimaryButton>}
+                action={<PrimaryButton icon={Plus} onClick={() => setComposer({})}>Add task</PrimaryButton>}
             />
 
             <StatTiles items={taskFocusTiles(inDepartment, user?.id, (sc, st) => { setScope(sc); setState(st); })} />
 
             <div className="space-y-4">
-                <UnderlineTabs items={scopeTabs(scopeCounts)} active={scope} onChange={setScope} />
+                <UnderlineTabs items={scopeTabs(scopeCounts, scope)} active={scope} onChange={setScope} />
                 <TaskToolbar
                     search={search} onSearch={setSearch}
                     state={state} onState={setState}
@@ -126,16 +135,21 @@ export function TasksPage() {
                 }
             >
                 {visible.map((t) => (
-                    <TaskCard key={t.id} task={t} showDepartment={department === 'all' && departments.length > 1} onOpen={() => setOpenId(t.id)} />
+                    <TaskCard key={t.id} task={t} showDepartment={department === 'all' && departments.length > 1} onOpen={() => (t.status === 'Draft' ? setComposer({ draft: t }) : setOpenId(t.id))} />
                 ))}
             </CardList>
 
-            {creating && (
-                <TaskFormModal
+            {composer && (
+                <TaskComposer
+                    key={composer.draft?.id ?? 'new'}
                     tenantId={tenantId}
-                    mode={{ kind: 'create', defaultDepartmentId: activeDepartment?.departmentId }}
-                    onClose={() => setCreating(false)}
-                    onSaved={(ids) => { setCreating(false); refresh(); if (ids.length === 1) setOpenId(ids[0]); }}
+                    draft={composer.draft}
+                    defaultDepartmentId={activeDepartment?.departmentId ?? tenant?.workDepartments[0]?.departmentId}
+                    onClose={(changed) => {
+                        setComposer(null);
+                        if (changed) { refresh(); toast.success('Draft saved — find it under Drafts'); }
+                    }}
+                    onPublished={(ids) => { setComposer(null); refresh(); if (ids.length === 1) setOpenId(ids[0]); }}
                 />
             )}
 

@@ -20,7 +20,7 @@ export function FeedbackCard({ feedback, timeAgo, onOpen }: {
                 <>
                     {feedback.linkedTaskId && (
                         <Chip icon={ListChecks} tone="emerald" title={feedback.linkedTaskTitle}>
-                            Task {feedback.linkedTaskStatus === 'Completed' ? 'done' : feedback.linkedTaskStatus === 'Cancelled' ? 'cancelled' : 'in progress'}
+                            Task {feedback.linkedTaskStatus === 'Completed' ? 'done' : feedback.linkedTaskStatus === 'Cancelled' ? 'cancelled' : feedback.linkedTaskStatus === 'Draft' ? 'being prepared' : 'in progress'}
                         </Chip>
                     )}
                     {feedback.departments.map((d) => <Chip key={d.departmentId} icon={Building2} tone="blue">{d.name}</Chip>)}

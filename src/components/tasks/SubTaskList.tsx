@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Plus, ChevronRight } from 'lucide-react';
 import type { Task } from '../../types/api';
 import { taskStatusConfig } from './taskStatusConfig';
 import { TaskStatusBadge } from './TaskBadges';
 import { AvatarStack } from '../ui';
+import { dueInfo, dueToneClass } from '../../utils/taskTiming';
 
 /**
  * Subtasks of a task. Each row opens that subtask (its own detail, with its own
@@ -18,7 +20,15 @@ export function SubTaskList({
     onAdd: () => void;
     onOpen: (id: string) => void;
 }) {
+    const [order, setOrder] = useState<'added' | 'deadline' | 'priority'>('added');
     if (subTasks.length === 0 && !canAdd) return null;
+    const rank = { High: 0, Medium: 1, Low: 2 } as const;
+    const time = (iso?: string) => (iso ? new Date(iso).getTime() : Infinity);
+    const shown = order === 'priority'
+        ? [...subTasks].sort((a, b) => rank[a.priority] - rank[b.priority] || time(a.deadline) - time(b.deadline))
+        : order === 'deadline'
+            ? [...subTasks].sort((a, b) => time(a.deadline) - time(b.deadline))
+            : subTasks;
 
     return (
         <div className="border-t border-gray-100 pt-4">
@@ -31,6 +41,19 @@ export function SubTaskList({
                         </span>
                     )}
                 </h4>
+                <div className="flex items-center gap-2">
+                {subTasks.length > 1 && (
+                    <select
+                        value={order}
+                        onChange={(e) => setOrder(e.target.value as 'added' | 'deadline' | 'priority')}
+                        aria-label="Order subtasks"
+                        className="rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-600 focus:border-emerald-400 focus:outline-none"
+                    >
+                        <option value="added">In added order</option>
+                        <option value="deadline">By deadline</option>
+                        <option value="priority">By priority</option>
+                    </select>
+                )}
                 {canAdd && (
                     <button
                         onClick={onAdd}
@@ -39,6 +62,7 @@ export function SubTaskList({
                         <Plus className="h-3.5 w-3.5" /> Add subtask
                     </button>
                 )}
+                </div>
             </div>
 
             {liveCount > 0 && (
@@ -49,7 +73,7 @@ export function SubTaskList({
 
             {subTasks.length > 0 ? (
                 <div className="space-y-2">
-                    {subTasks.map((s) => {
+                    {shown.map((s) => {
                         const cfg = taskStatusConfig[s.displayStatus];
                         const Icon = cfg.icon;
                         const finished = s.status === 'Completed' || s.status === 'Cancelled';
@@ -72,6 +96,7 @@ export function SubTaskList({
                                     </div>
                                 </div>
                                 <TaskStatusBadge status={s.displayStatus} />
+                                <SubDue task={s} />
                                 <ChevronRight className="h-4 w-4 text-gray-300" />
                             </button>
                         );
@@ -81,5 +106,17 @@ export function SubTaskList({
                 <p className="text-sm text-gray-400">No subtasks. Split the work if different people do different parts.</p>
             )}
         </div>
+    );
+}
+
+/** Time left on one subtask, small, for the list. */
+function SubDue({ task }: { task: Task }) {
+    const due = dueInfo(task);
+    if (due.tone === 'none') return null;
+    return (
+        <span className="w-14 shrink-0 text-right text-xs leading-tight">
+            <span className={`block font-semibold tabular-nums ${dueToneClass[due.tone]}`}>{due.value}</span>
+            <span className={due.tone === 'late' ? 'text-red-600' : 'text-gray-400'}>{due.caption}</span>
+        </span>
     );
 }

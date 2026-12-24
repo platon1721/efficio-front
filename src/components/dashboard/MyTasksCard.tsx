@@ -10,7 +10,7 @@ import { DashCard, DashRow, DashEmpty } from './DashCard';
 export function myOpenWork(tasks: Task[], userId?: string): Task[] {
     const all = tasks.flatMap((t) => [t, ...t.subTasks]);
     return all
-        .filter((t) => !t.isContainer && t.status !== 'Completed' && t.status !== 'Cancelled')
+        .filter((t) => !t.isContainer && t.status !== 'Completed' && t.status !== 'Cancelled' && t.status !== 'Draft')
         .filter((t) => t.assignees.some((a) => a.userId === userId))
         .sort(compareTasks('deadline'));
 }

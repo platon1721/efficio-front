@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
     X, Trash2, Pencil, Hand, Send, CheckCircle2, RotateCcw, Ban, Undo2, ChevronLeft,
-    Calendar, CalendarClock, Building2, ShieldCheck, Flag, Clock, CalendarPlus, Hourglass, MessageSquare,
+    Calendar, CalendarClock, Building2, ShieldCheck, Flag, Clock, CalendarPlus, MessageSquare,
     AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -18,7 +18,7 @@ import {
     DetailModal, DetailSection, IconButton, ActionButton, InfoRow, InfoList, SideHeading, Avatar, StatusPill, Chip,
     Discussion,
 } from '../../components/ui';
-import { dueInfo, dueToneClass } from '../../utils/taskTiming';
+import { dueInfo, dueToneClass, spanWords } from '../../utils/taskTiming';
 import { taskStatusConfig } from '../../components/tasks/taskStatusConfig';
 import { SubTaskList } from '../../components/tasks/SubTaskList';
 import { SubmissionHistory } from '../../components/tasks/SubmissionHistory';
@@ -158,22 +158,26 @@ export function TaskDetailModal({
                         </p>
                     )}
 
-                    {t.pendingExtension && (
-                        <PendingExtensionCard
-                            request={t.pendingExtension}
-                            canDecide={t.canDecideExtension}
-                            busy={act.isPending}
-                            onApprove={() => run(() => tasksApi.decideExtension(tenantId, t.id, true), 'Deadline extended')}
-                            onApproveOther={() => setDialog('approveOther')}
-                            onDecline={() => setDialog('decline')}
+                    {t.isOverdue && (
+                        <OverdueBanner
+                            task={t}
+                            isMine={isMine}
+                            onRequest={() => setDialog('askTime')}
+                            onReopen={() => setDialog('deadline')}
                         />
                     )}
 
-                    {t.isOverdue && isMine && !t.canChangeDeadline && (
-                        <p className="flex items-start gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
-                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                            The deadline has passed, so the result can't be submitted. Ask {t.authorName ?? 'the task owner'} to reopen the task.
-                        </p>
+                    {t.pendingExtension && (
+                        <PendingExtensionCard
+                            request={t.pendingExtension}
+                            currentDeadline={t.deadline}
+                            ownerName={t.authorName}
+                            canDecide={t.canDecideExtension}
+                            busy={act.isPending}
+                            onApprove={() => run(() => tasksApi.decideExtension(tenantId, t.id, true), t.isOverdue ? 'Task reopened' : 'Deadline extended')}
+                            onApproveOther={() => setDialog('approveOther')}
+                            onDecline={() => setDialog('decline')}
+                        />
                     )}
 
                     <div className="flex flex-wrap gap-2">
@@ -182,15 +186,9 @@ export function TaskDetailModal({
                         {t.canReview && <ActionButton icon={CheckCircle2} label="Approve" tone="violet" onClick={() => setDialog('approve')} />}
                         {t.canReview && <ActionButton icon={RotateCcw} label="Send back" tone="rose" onClick={() => setDialog('reject')} />}
                         {t.canCancel && <ActionButton icon={Ban} label="Cancel task" tone="outline" onClick={() => confirm('Cancel this task? It can be restored later.') && run(() => tasksApi.cancel(tenantId, t.id), 'Task cancelled')} />}
-                        {t.canRequestExtension && <ActionButton icon={Hourglass} label="Ask for more time" tone="outline" onClick={() => setDialog('askTime')} />}
-                        {t.canChangeDeadline && (
-                            <ActionButton
-                                icon={CalendarPlus}
-                                label={t.isOverdue ? 'Reopen with new deadline' : 'Change deadline'}
-                                tone={t.isOverdue ? 'emerald' : 'outline'}
-                                onClick={() => setDialog('deadline')}
-                            />
-                        )}
+                        {/* When overdue, both live in the banner above. */}
+                        {t.canRequestExtension && !t.isOverdue && <ActionButton icon={CalendarClock} label="Request more time" tone="outline" onClick={() => setDialog('askTime')} />}
+                        {t.canChangeDeadline && !t.isOverdue && !t.pendingExtension && <ActionButton icon={CalendarPlus} label="Change deadline" tone="outline" onClick={() => setDialog('deadline')} />}
                         {t.canRestore && <ActionButton icon={Undo2} label="Restore" tone="outline" onClick={() => run(() => tasksApi.restore(tenantId, t.id), 'Task restored')} />}
                     </div>
 
@@ -216,7 +214,7 @@ export function TaskDetailModal({
                             currentUserId={user?.id}
                             timeAgo={timeAgo}
                             allowReplies
-                            questionLabel={isMine ? `Ask ${t.authorName?.split(' ')[0] ?? 'the owner'}` : undefined}
+                            questionLabel={isMine && t.authorId !== user?.id ? `Ask ${t.authorName?.split(' ')[0] ?? 'the owner'}` : undefined}
                             busy={talk.isPending}
                             onAdd={(body, o) => talk.mutate(() => tasksApi.addComment(tenantId, t.id, body, { isQuestion: o.isQuestion, parentCommentId: o.parentId }))}
                             onEdit={(id, body) => talk.mutate(() => tasksApi.editComment(tenantId, t.id, id, body))}
@@ -313,7 +311,7 @@ export function TaskDetailModal({
                 <DeadlineDialog
                     title={t.isOverdue ? 'Reopen with a new deadline' : 'Change deadline'}
                     description={t.parentTaskId
-                        ? 'Subtasks share the main task\'s deadline, so this changes it for the whole task.'
+                        ? 'Only this subtask changes; the main task\'s dates follow its subtasks.'
                         : 'Everyone working on the task is told about the new deadline.'}
                     initial={t.deadline}
                     noteLabel="Reason"
@@ -326,10 +324,10 @@ export function TaskDetailModal({
             )}
             {t && dialog === 'askTime' && (
                 <DeadlineDialog
-                    title="Ask for more time"
-                    description={`${t.authorName ?? 'The task owner'} decides. The deadline stays as it is until then.`}
-                    initial={t.deadline}
-                    minimum={t.deadline}
+                    title="Request more time"
+                    description={`${t.authorName ?? 'The task owner'} decides. ${t.isOverdue ? 'Until then the task stays overdue.' : 'The deadline stays as it is until then.'}`}
+                    initial={t.isOverdue ? undefined : t.deadline}
+                    minimum={t.isOverdue ? undefined : t.deadline}
                     noteLabel="Why do you need more time?"
                     noteRequired
                     confirmLabel="Send request"
@@ -340,7 +338,7 @@ export function TaskDetailModal({
             )}
             {t?.pendingExtension && dialog === 'approveOther' && (
                 <DeadlineDialog
-                    title="Approve with another date"
+                    title="Approve with another deadline"
                     description={`${t.pendingExtension.requestedByName ?? 'The assignee'} asked for ${formatDateTime(t.pendingExtension.proposedDeadline)}.`}
                     initial={t.pendingExtension.proposedDeadline}
                     noteLabel="Comment"
@@ -352,13 +350,13 @@ export function TaskDetailModal({
             )}
             {t && dialog === 'decline' && (
                 <TaskTextDialog
-                    title="Decline the request"
-                    description="The deadline stays as it is."
+                    title="Reject the request"
+                    description="The deadline stays as it is. The assignee sees your comment."
                     label="Comment"
-                    confirmLabel="Decline"
+                    confirmLabel="Reject"
                     tone="rose"
                     busy={act.isPending}
-                    onConfirm={(comment) => run(() => tasksApi.decideExtension(tenantId, t.id, false, undefined, comment || undefined), 'Request declined')}
+                    onConfirm={(comment) => run(() => tasksApi.decideExtension(tenantId, t.id, false, undefined, comment || undefined), 'Request rejected')}
                     onClose={() => setDialog(null)}
                 />
             )}
@@ -388,9 +386,51 @@ function DueBox({ task }: { task: Task }) {
     );
 }
 
-/** An assignee's open request for more time; the owner answers it here. */
-function PendingExtensionCard({ request, canDecide, busy, onApprove, onApproveOther, onDecline }: {
+/**
+ * Shown while the deadline has passed. The assignee asks for more time and the
+ * owner reopens right here, so nobody has to hunt for the button.
+ */
+function OverdueBanner({ task, isMine, onRequest, onReopen }: {
+    task: Task;
+    isMine: boolean;
+    onRequest: () => void;
+    onReopen: () => void;
+}) {
+    const late = task.deadline ? spanWords(Date.now() - new Date(task.deadline).getTime()) : null;
+    const owner = task.authorName ?? 'the task owner';
+    let text: string;
+    if (task.isContainer) text = 'At least one subtask is past its deadline. Open it to reopen or extend it.';
+    else if (task.canChangeDeadline) text = 'Set a new deadline to reopen the task. Everyone working on it is told.';
+    else if (isMine && task.pendingExtension) text = `Your request for more time is waiting for ${owner}.`;
+    else if (isMine && task.canRequestExtension) text = 'The deadline has passed. Request a new deadline to continue working on this task.';
+    else if (isMine) text = `The deadline has passed, so the result can't be submitted. Ask ${owner} to reopen the task.`;
+    else text = 'The deadline has passed.';
+
+    return (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3.5">
+            <p className="flex items-center gap-2 font-semibold text-red-700">
+                <AlertTriangle className="h-5 w-5 shrink-0" />
+                {late ? `Deadline exceeded by ${late}` : 'Deadline exceeded'}
+            </p>
+            <p className="mt-1 pl-7 text-sm text-red-700/90">{text}</p>
+            {(task.canChangeDeadline || (isMine && task.canRequestExtension)) && (
+                <div className="mt-3 pl-7">
+                    {task.canChangeDeadline ? (
+                        <ActionButton icon={CalendarPlus} label="Reopen with new deadline" tone="emerald" onClick={onReopen} />
+                    ) : (
+                        <ActionButton icon={CalendarClock} label="Request more time" tone="outline" onClick={onRequest} />
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** The open request for more time: who asked, old vs new date, why; the owner answers here. */
+function PendingExtensionCard({ request, currentDeadline, ownerName, canDecide, busy, onApprove, onApproveOther, onDecline }: {
     request: TaskExtensionRequest;
+    currentDeadline?: string;
+    ownerName?: string;
     canDecide: boolean;
     busy: boolean;
     onApprove: () => void;
@@ -398,20 +438,52 @@ function PendingExtensionCard({ request, canDecide, busy, onApprove, onApproveOt
     onDecline: () => void;
 }) {
     return (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
-            <p className="flex items-center gap-2 font-semibold text-amber-900">
-                <Hourglass className="h-4 w-4" />
-                {request.requestedByName ?? 'An assignee'} asks for more time, until {formatDateTime(request.proposedDeadline)}
-            </p>
-            <p className="mt-1 whitespace-pre-wrap text-amber-900/80">{request.reason}</p>
+        <div className="rounded-xl border border-amber-200 bg-white">
+            <div className="flex items-center justify-between gap-3 px-4 pt-3.5">
+                <p className="flex items-center gap-2 font-semibold text-gray-900">
+                    <CalendarClock className="h-5 w-5 text-amber-600" /> Deadline extension request
+                </p>
+                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Pending</span>
+            </div>
+
+            <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
+                <Avatar person={{ id: request.requestedById, name: request.requestedByName }} size="md" />
+                <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900">{request.requestedByName ?? 'Assignee'}</p>
+                    <p className="text-xs text-gray-500">Requested {timeAgo(request.requestedAt)}</p>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 px-4 pt-3 text-sm">
+                <div>
+                    <p className="text-xs text-gray-500">Original deadline</p>
+                    <p className="mt-0.5 font-medium text-red-600 line-through decoration-red-400">{formatDateTime(currentDeadline)}</p>
+                </div>
+                <div>
+                    <p className="text-xs text-gray-500">Requested deadline</p>
+                    <p className="mt-0.5 font-semibold text-gray-900">{formatDateTime(request.proposedDeadline)}</p>
+                </div>
+            </div>
+
+            <div className="mx-4 mt-3 rounded-lg bg-gray-50 px-3 py-2.5 text-sm">
+                <p className="text-xs text-gray-500">Reason</p>
+                <p className="mt-0.5 whitespace-pre-wrap text-gray-800">{request.reason}</p>
+            </div>
+
             {canDecide ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                    <ActionButton icon={CheckCircle2} label="Approve" tone="emerald" disabled={busy} onClick={onApprove} />
-                    <ActionButton icon={CalendarPlus} label="Another date" tone="outline" disabled={busy} onClick={onApproveOther} />
-                    <ActionButton icon={X} label="Decline" tone="outline" disabled={busy} onClick={onDecline} />
+                <div className="flex flex-wrap justify-end gap-2 px-4 py-3.5">
+                    <button
+                        onClick={onDecline}
+                        disabled={busy}
+                        className="rounded-lg border border-red-300 px-3.5 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                    >
+                        Reject
+                    </button>
+                    <ActionButton icon={CalendarPlus} label="Change deadline" tone="outline" disabled={busy} onClick={onApproveOther} />
+                    <ActionButton icon={CheckCircle2} label="Approve request" tone="emerald" disabled={busy} onClick={onApprove} />
                 </div>
             ) : (
-                <p className="mt-2 text-xs text-amber-800">Waiting for the task owner's answer. Asked {timeAgo(request.requestedAt)}.</p>
+                <p className="px-4 py-3 text-xs text-gray-500">Waiting for {ownerName ?? "the task owner"}'s answer.</p>
             )}
         </div>
     );

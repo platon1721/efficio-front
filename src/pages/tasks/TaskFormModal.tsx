@@ -48,8 +48,9 @@ export function TaskFormModal({
 
     const [title, setTitle] = useState(editing?.title ?? fromFeedback?.title ?? '');
     const [description, setDescription] = useState(editing?.description ?? fromFeedback?.body ?? '');
+    // A new subtask starts with its parent's dates as a suggestion; it can have its own.
     const [startAt, setStartAt] = useState(editing ? toLocalInput(editing.startAt) : '');
-    const [deadline, setDeadline] = useState(editing ? toLocalInput(editing.deadline) : '');
+    const [deadline, setDeadline] = useState(editing ? toLocalInput(editing.deadline) : parent ? toLocalInput(parent.deadline) : '');
     const [priority, setPriority] = useState<TaskPriority>(editing?.priority ?? parent?.priority ?? 'Medium');
     const [departmentIds, setDepartmentIds] = useState<string[]>(() => {
         if (editing) return [editing.departmentId];
@@ -99,8 +100,9 @@ export function TaskFormModal({
                 priority,
                 assigneeIds: canPickAssignees ? assigneeIds : [],
                 reviewerId: reviewerId || undefined,
-                startAt: isSubTask ? undefined : fromLocalInput(startAt),
-                deadline: isSubTask ? undefined : fromLocalInput(deadline),
+                // A task with subtasks takes its dates from them.
+                startAt: isContainer ? undefined : fromLocalInput(startAt),
+                deadline: isContainer ? undefined : fromLocalInput(deadline),
             };
             if (editing) {
                 await tasksApi.update(tenantId, editing.id, common);
@@ -123,7 +125,7 @@ export function TaskFormModal({
 
     const canSubmit =
         title.trim().length > 0
-        && (isSubTask || deadline)
+        && (isContainer || deadline)
         && (isSubTask || editing || departmentIds.length > 0);
 
     const heading = editing ? 'Edit task' : parent ? 'New subtask' : 'New task';
@@ -184,10 +186,10 @@ export function TaskFormModal({
                         />
                     </div>
 
-                    {isSubTask ? (
+                    {isContainer ? (
                         <p className="flex items-center gap-2 rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600">
                             <CalendarClock className="h-4 w-4 text-gray-400" />
-                            Shares the parent's schedule: {formatDateTime((parent ?? editing)?.startAt)} – {formatDateTime((parent ?? editing)?.deadline)}
+                            Dates come from the subtasks: {formatDateTime(editing?.startAt)} – {formatDateTime(editing?.deadline)}
                         </p>
                     ) : (
                         <div className="grid grid-cols-2 gap-3">

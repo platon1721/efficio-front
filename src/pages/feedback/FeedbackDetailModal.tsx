@@ -12,10 +12,10 @@ import {
     DetailModal, DetailSection, IconButton, ActionButton, InfoRow, InfoList, SideHeading, ActivityItem, StatusPill, Chip,
     Discussion,
 } from '../../components/ui';
-import { TaskFormModal } from '../tasks/TaskFormModal';
+import { TaskComposer } from '../tasks/TaskComposer';
 
 const taskStatusLabel: Record<string, string> = {
-    Open: 'open', WaitingForReview: 'in review', Rejected: 'sent back', Completed: 'done', Cancelled: 'cancelled',
+    Draft: 'draft, not published yet', Open: 'open', WaitingForReview: 'in review', Rejected: 'sent back', Completed: 'done', Cancelled: 'cancelled',
 };
 
 /**
@@ -137,7 +137,13 @@ export function FeedbackDetailModal({
                         </div>
                     )}
 
-                    {f.linkedTaskId && (
+                    {f.linkedTaskId && f.linkedTaskStatus === 'Draft' && (
+                        <p className="flex items-center gap-3 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm text-stone-700">
+                            <ListChecks className="h-4 w-4 shrink-0 text-stone-500" />
+                            A task is being prepared from this feedback. It shows up here once it is published.
+                        </p>
+                    )}
+                    {f.linkedTaskId && f.linkedTaskStatus !== 'Draft' && (
                         <Link
                             to={`/tasks?open=${f.linkedTaskId}`}
                             className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm hover:bg-emerald-100"
@@ -225,14 +231,18 @@ export function FeedbackDetailModal({
             )}
         >
             {f && creatingTask && (
-                <TaskFormModal
+                <TaskComposer
                     tenantId={tenantId}
-                    mode={{
-                        kind: 'create',
-                        fromFeedback: { id: f.id, title: f.title, body: f.body, departmentIds: f.departments.map((d) => d.departmentId) },
+                    fromFeedback={{ id: f.id, title: f.title, body: f.body, departmentIds: f.departments.map((d) => d.departmentId) }}
+                    onClose={(changed) => {
+                        setCreatingTask(false);
+                        if (changed) {
+                            queryClient.invalidateQueries({ queryKey: ['feedback'] });
+                            queryClient.invalidateQueries({ queryKey: ['tasks'] });
+                            toast.success('Task draft saved — publish it from Tasks → Drafts');
+                        }
                     }}
-                    onClose={() => setCreatingTask(false)}
-                    onSaved={(ids) => {
+                    onPublished={(ids) => {
                         setCreatingTask(false);
                         queryClient.invalidateQueries({ queryKey: ['feedback'] });
                         queryClient.invalidateQueries({ queryKey: ['tasks'] });

@@ -5,6 +5,8 @@ import type {
     CreateTaskResponse,
     UpdateTaskRequest,
     TaskComment,
+    SaveDraftRequest,
+    SaveDraftResponse,
 } from '../types/api';
 
 const base = (tenantId: string) => `/tenants/${tenantId}/tasks`;
@@ -63,6 +65,24 @@ export const tasksApi = {
     /** Deleting the last subtask also deletes its parent; that needs confirmParentDelete. */
     remove: async (tenantId: string, id: string, confirmParentDelete = false): Promise<void> => {
         await api.delete(`${base(tenantId)}/${id}`, { params: { confirmParentDelete } });
+    },
+
+    /** Start a draft; only its creator sees it. */
+    createDraft: async (tenantId: string, payload: SaveDraftRequest): Promise<SaveDraftResponse> => {
+        const { data } = await api.post<SaveDraftResponse>(`${base(tenantId)}/drafts`, payload);
+        return data;
+    },
+
+    /** Save the whole draft (subtasks included). */
+    saveDraft: async (tenantId: string, id: string, payload: SaveDraftRequest): Promise<SaveDraftResponse> => {
+        const { data } = await api.put<SaveDraftResponse>(`${base(tenantId)}/drafts/${id}`, payload);
+        return data;
+    },
+
+    /** Check the draft and make it live with its subtasks. */
+    publish: async (tenantId: string, id: string): Promise<Task> => {
+        const { data } = await api.post<Task>(`${base(tenantId)}/${id}/publish`);
+        return data;
     },
 
     /** Owner sets a new future deadline: extend, or reopen an overdue task. */

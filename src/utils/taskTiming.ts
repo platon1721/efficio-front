@@ -48,3 +48,13 @@ export function isDueToday(t: Task, now = new Date()): boolean {
     const end = new Date(now); end.setHours(23, 59, 59, 999);
     return new Date(t.deadline) <= end;
 }
+
+/** "45 minutes", "1 hour", "16 hours", "3 days": for sentences. */
+export function spanWords(ms: number): string {
+    const min = Math.max(1, Math.floor(Math.abs(ms) / 60_000));
+    const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+    if (min < 60) return plural(min, 'minute');
+    const h = Math.floor(min / 60);
+    if (h < 48) return plural(h, 'hour');
+    return plural(Math.floor(h / 24), 'day');
+}

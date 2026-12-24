@@ -383,7 +383,7 @@ export type FeedbackComment = Comment;
 export type TaskPriority = 'Low' | 'Medium' | 'High';
 
 /** Stored state. */
-export type TaskStatus = 'Open' | 'WaitingForReview' | 'Rejected' | 'Completed' | 'Cancelled';
+export type TaskStatus = 'Open' | 'WaitingForReview' | 'Rejected' | 'Completed' | 'Cancelled' | 'Draft';
 
 /** What users see: Open is split into Scheduled / Active by the start time. */
 export type TaskDisplayStatus =
@@ -392,7 +392,8 @@ export type TaskDisplayStatus =
     | 'WaitingForReview'
     | 'Rejected'
     | 'Completed'
-    | 'Cancelled';
+    | 'Cancelled'
+    | 'Draft';
 
 export interface TaskPerson {
     userId: string;
@@ -470,6 +471,37 @@ export interface Task {
     canChangeDeadline: boolean;
     canRequestExtension: boolean;
     canDecideExtension: boolean;
+    canPublish: boolean;
+    updatedAt?: string;
+}
+
+/** The whole draft as the composer holds it; subtasks make it a task with subtasks. */
+export interface SaveDraftRequest {
+    title: string;
+    description?: string;
+    departmentId: string;
+    startAt?: string;
+    deadline?: string;
+    priority: TaskPriority;
+    assigneeIds: string[];
+    reviewerId?: string;
+    relatedFeedbackId?: string;
+    subTasks: {
+        id?: string;
+        clientKey: string;
+        title: string;
+        startAt?: string;
+        deadline?: string;
+        priority: TaskPriority;
+        assigneeIds: string[];
+        reviewerId?: string;
+    }[];
+}
+
+export interface SaveDraftResponse {
+    id: string;
+    subTaskIds: Record<string, string>;
+    savedAt: string;
 }
 
 export interface TaskExtensionRequest {

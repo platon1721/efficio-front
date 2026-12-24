@@ -1,4 +1,4 @@
-import { CalendarClock, PlayCircle, Eye, RotateCcw, CheckCircle2, XCircle } from 'lucide-react';
+import { CalendarClock, PlayCircle, Eye, RotateCcw, CheckCircle2, XCircle, PencilLine } from 'lucide-react';
 import type { TaskDisplayStatus, TaskPriority } from '../../types/api';
 
 export interface StatusConfig {
@@ -43,6 +43,12 @@ export const taskStatusConfig: Record<TaskDisplayStatus, StatusConfig> = {
         label: 'Cancelled', icon: XCircle,
         text: 'text-gray-500', bg: 'bg-gray-100', border: 'border-gray-400',
         borderSoft: 'border-gray-200', iconColor: 'text-gray-400',
+    },
+    // Not published yet: only its creator sees it.
+    Draft: {
+        label: 'Draft', icon: PencilLine,
+        text: 'text-stone-600', bg: 'bg-stone-50', border: 'border-stone-400',
+        borderSoft: 'border-dashed border-stone-300', iconColor: 'text-stone-500',
     },
 };
 

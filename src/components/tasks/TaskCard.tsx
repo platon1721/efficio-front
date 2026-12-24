@@ -5,10 +5,12 @@ import { taskStatusConfig } from './taskStatusConfig';
 import { PriorityBadge } from './TaskBadges';
 import { dueInfo, dueToneClass } from '../../utils/taskTiming';
 import { formatDateTime } from '../../utils/dateTime';
+import { timeAgo } from '../../utils/timeAgo';
 
 /** A task in the list: the shared ListCard with people as chips and time left on the right. */
 export function TaskCard({ task, onOpen, showDepartment }: { task: Task; onOpen: () => void; showDepartment?: boolean }) {
     const finished = task.status === 'Completed' || task.status === 'Cancelled';
+    if (task.status === 'Draft') return <DraftCard task={task} onOpen={onOpen} />;
     const due = dueInfo(task);
     const names = task.assignees.map((a) => a.name ?? 'Unknown');
 
@@ -57,6 +59,21 @@ export function TaskCard({ task, onOpen, showDepartment }: { task: Task; onOpen:
                     />
                 </span>
             }
+        />
+    );
+}
+
+/** A draft in the Drafts tab: what it holds, and when it was last saved. */
+function DraftCard({ task, onOpen }: { task: Task; onOpen: () => void }) {
+    const subs = task.subTasks.length;
+    return (
+        <ListCard
+            status={taskStatusConfig.Draft}
+            title={task.title || 'Untitled task'}
+            subtitle={`${subs > 0 ? `${subs} subtask${subs === 1 ? '' : 's'} · ` : ''}Not published`}
+            onOpen={onOpen}
+            meta={task.departmentName ? <Chip icon={Building2} tone="blue">{task.departmentName}</Chip> : undefined}
+            aside={<AsideValue value="Draft" caption={`saved ${timeAgo(task.updatedAt ?? task.createdAt)}`} valueClass="text-stone-500" />}
         />
     );
 }

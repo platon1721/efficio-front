@@ -2,7 +2,7 @@ import type { TabItem } from '../ui';
 import type { Task, TaskPriority } from '../../types/api';
 import { isDueToday } from '../../utils/taskTiming';
 
-export type TaskScope = 'all' | 'mine' | 'review' | 'pool' | 'created';
+export type TaskScope = 'all' | 'mine' | 'review' | 'pool' | 'created' | 'drafts';
 export type TaskStateFilter =
     | 'any' | 'open' | 'today' | 'Scheduled' | 'Active' | 'WaitingForReview' | 'Rejected' | 'overdue' | 'Completed' | 'Cancelled';
 export type TaskSort = 'deadline' | 'priority' | 'newest' | 'title';
@@ -40,10 +40,14 @@ const scopes: { key: TaskScope; label: string; showCount: boolean }[] = [
     { key: 'review', label: 'To review', showCount: true },
     { key: 'pool', label: 'Free to claim', showCount: true },
     { key: 'created', label: 'Created by me', showCount: false },
+    { key: 'drafts', label: 'Drafts', showCount: true },
 ];
 
 /** True when the task (or one of its subtasks) matches the scope for this user. */
 export function matchesScope(t: Task, scope: TaskScope, userId?: string): boolean {
+    // Drafts live only in their own tab.
+    if (scope === 'drafts') return t.status === 'Draft';
+    if (t.status === 'Draft') return false;
     switch (scope) {
         case 'mine': return t.assignees.some((a) => a.userId === userId);
         case 'review': return t.reviewer?.userId === userId || t.subTasks.some((s) => s.reviewer?.userId === userId);
@@ -55,7 +59,7 @@ export function matchesScope(t: Task, scope: TaskScope, userId?: string): boolea
 
 export function matchesState(t: Task, state: TaskStateFilter): boolean {
     switch (state) {
-        case 'open': return t.status !== 'Completed' && t.status !== 'Cancelled';
+        case 'open': return t.status !== 'Completed' && t.status !== 'Cancelled' && t.status !== 'Draft';
         case 'overdue': return t.isOverdue;
         case 'today': return isDueToday(t);
         case 'any': return true;
@@ -104,7 +108,12 @@ export function compareTasks(sort: TaskSort) {
     };
 }
 
-/** Whose tasks. Only the tabs that ask for action show a count, and only above zero. */
-export function scopeTabs(counts: Record<TaskScope, number>): TabItem<TaskScope>[] {
-    return scopes.map((s) => ({ key: s.key, label: s.label, count: s.showCount && counts[s.key] > 0 ? counts[s.key] : undefined }));
+/**
+ * Whose tasks. Only the tabs that ask for action show a count, and only above
+ * zero; the Drafts tab appears only while you have drafts (or are on it).
+ */
+export function scopeTabs(counts: Record<TaskScope, number>, active: TaskScope): TabItem<TaskScope>[] {
+    return scopes
+        .filter((s) => s.key !== 'drafts' || counts.drafts > 0 || active === 'drafts')
+        .map((s) => ({ key: s.key, label: s.label, count: s.showCount && counts[s.key] > 0 ? counts[s.key] : undefined }));
 }
