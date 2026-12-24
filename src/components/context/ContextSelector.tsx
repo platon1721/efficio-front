@@ -70,7 +70,7 @@ export function ContextSelector() {
                 {isAllContexts ? (
                     <Globe className="h-4 w-4 text-gray-500" />
                 ) : (
-                    <Building2 className="h-4 w-4 text-blue-600" />
+                    <Building2 className="h-4 w-4 text-brand-600" />
                 )}
                 <span className="flex flex-col items-start leading-tight">
           <span className="text-sm font-medium text-gray-900">{triggerLabel}</span>
@@ -100,7 +100,7 @@ export function ContextSelector() {
                         <button
                             onClick={() => { selectAllContexts(); setOpen(false); }}
                             className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left hover:bg-gray-50 ${
-                                isAllContexts ? 'bg-blue-50/60' : ''
+                                isAllContexts ? 'bg-brand-50/60' : ''
                             }`}
                         >
                             <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gray-100">
@@ -110,7 +110,7 @@ export function ContextSelector() {
                                 <div className="text-sm font-medium text-gray-900">All contexts</div>
                                 <div className="text-xs text-gray-500">Overview across everything</div>
                             </div>
-                            {isAllContexts && <Check className="h-4 w-4 text-blue-600" />}
+                            {isAllContexts && <Check className="h-4 w-4 text-brand-600" />}
                         </button>
 
                         {/* Tenants → departments */}
@@ -127,8 +127,8 @@ export function ContextSelector() {
                                         }
                                         className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-gray-50"
                                     >
-                                        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-blue-50">
-                                            <Building2 className="h-4 w-4 text-blue-600" />
+                                        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-brand-50">
+                                            <Building2 className="h-4 w-4 text-brand-600" />
                                         </div>
                                         <div className="flex-1">
                                             <div className="text-sm font-medium text-gray-900">{tenant.name}</div>
@@ -158,14 +158,14 @@ export function ContextSelector() {
                                                             setOpen(false);
                                                         }}
                                                         className={`flex w-full items-center gap-2.5 py-2 pl-4 pr-3 text-left hover:bg-gray-50 ${
-                                                            isActive ? 'bg-blue-50/60' : ''
+                                                            isActive ? 'bg-brand-50/60' : ''
                                                         }`}
                                                     >
                                                         <div className="flex-1">
                                                             <div className="text-sm font-medium text-gray-900">{dept.name}</div>
                                                             <div className="text-xs text-gray-500">{dept.roleName}</div>
                                                         </div>
-                                                        {isActive && <Check className="h-4 w-4 text-blue-600" />}
+                                                        {isActive && <Check className="h-4 w-4 text-brand-600" />}
                                                     </button>
                                                 );
                                             })}

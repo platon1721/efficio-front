@@ -74,7 +74,7 @@ export function TaskToolbar({
                             <select
                                 value={extra.assigneeId ?? ''}
                                 onChange={(e) => onExtra({ ...extra, assigneeId: e.target.value || null })}
-                                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                             >
                                 <option value="">Anyone</option>
                                 {people.map((p) => <option key={p.userId} value={p.userId}>{p.name ?? 'Unknown'}</option>)}
@@ -93,7 +93,7 @@ export function PopoverFooter({ onClear, canClear, onDone }: { onClear: () => vo
     return (
         <div className="flex justify-between border-t border-gray-100 pt-3">
             <button type="button" onClick={onClear} disabled={!canClear} className="text-sm text-gray-500 hover:text-gray-800 disabled:opacity-40">Clear</button>
-            <button type="button" onClick={onDone} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">Done</button>
+            <button type="button" onClick={onDone} className="rounded-lg bg-brand-gradient px-3 py-1.5 text-sm font-medium text-white hover:brightness-110">Done</button>
         </div>
     );
 }

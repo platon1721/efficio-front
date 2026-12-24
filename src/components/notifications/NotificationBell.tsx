@@ -95,7 +95,7 @@ export function NotificationBell() {
                             <button
                                 onClick={() => markAllRead.mutate()}
                                 disabled={markAllRead.isPending}
-                                className="flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-50"
+                                className="flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700 disabled:opacity-50"
                             >
                                 <CheckCheck className="h-3.5 w-3.5" />
                                 Mark all read
@@ -115,7 +115,7 @@ export function NotificationBell() {
                                     onClick={() => handleClickNotification(n)}
                                     className="flex w-full items-start gap-3 border-b border-gray-50 px-4 py-3 text-left hover:bg-gray-50"
                                 >
-                                    <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-blue-500" />
+                                    <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
                                     <div className="flex-1">
                                         <p className="text-sm font-medium text-gray-900">{n.title}</p>
                                         {n.message && <p className="mt-0.5 text-xs text-gray-500">{n.message}</p>}

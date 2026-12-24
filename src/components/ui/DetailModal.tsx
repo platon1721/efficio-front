@@ -71,8 +71,8 @@ export function IconButton({ title, danger, onClick, disabled, children }: {
 }
 
 const actionTones = {
-    emerald: 'bg-emerald-600 text-white hover:bg-emerald-700',
-    blue: 'bg-blue-600 text-white hover:bg-blue-700',
+    emerald: 'bg-brand-gradient text-white shadow-sm shadow-brand-500/20 hover:brightness-110',
+    blue: 'bg-brand-600 text-white hover:bg-brand-700',
     violet: 'bg-violet-600 text-white hover:bg-violet-700',
     rose: 'bg-rose-600 text-white hover:bg-rose-700',
     dark: 'bg-gray-900 text-white hover:bg-gray-800',

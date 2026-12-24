@@ -7,7 +7,7 @@ export function DashCard({
     icon: Icon, iconClass, title, count, viewAll, children, className = '',
 }: {
     icon: LucideIcon;
-    /** Tile colours, e.g. "bg-emerald-50 text-emerald-700". */
+    /** Tile colours, e.g. "bg-brand-50 text-brand-700". */
     iconClass: string;
     title: string;
     count?: number;
@@ -28,7 +28,7 @@ export function DashCard({
                     )}
                 </h3>
                 {viewAll && (
-                    <Link to={viewAll} className="inline-flex items-center gap-0.5 text-sm font-medium text-emerald-700 hover:text-emerald-900">
+                    <Link to={viewAll} className="inline-flex items-center gap-0.5 text-sm font-medium text-brand-700 hover:text-brand-900">
                         View all <ChevronRight className="h-4 w-4" />
                     </Link>
                 )}

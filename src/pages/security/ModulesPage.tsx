@@ -34,7 +34,7 @@ export function ModulesPage() {
                 </div>
                 <button
                     onClick={() => setShowCreate(true)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
                 >
                     <Plus className="h-4 w-4" />
                     Add Module
@@ -118,20 +118,20 @@ function CreateForm({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
                 <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Code</label>
-                        <input className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="e.g. HR"
+                        <input className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="e.g. HR"
                                {...register('code', { required: 'Code is required' })} />
                         {errors.code && <p className="mt-1 text-xs text-red-600">{errors.code.message}</p>}
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Name</label>
-                        <input className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="e.g. Human Resources"
+                        <input className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="e.g. Human Resources"
                                {...register('name', { required: 'Name is required' })} />
                         {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
                     </div>
                 </div>
                 <div>
                     <label className="block text-sm font-medium text-gray-700">Description</label>
-                    <input className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm" {...register('description')} />
+                    <input className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" {...register('description')} />
                 </div>
                 <div className="flex gap-4">
                     <label className="flex items-center gap-2 text-sm text-gray-700">
@@ -142,8 +142,8 @@ function CreateForm({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
                     </label>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
-                    <button type="button" onClick={onClose} className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
-                    <button type="submit" disabled={isSubmitting} className="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                    <button type="button" onClick={onClose} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
+                    <button type="submit" disabled={isSubmitting} className="rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50">
                         {isSubmitting ? 'Creating...' : 'Create'}
                     </button>
                 </div>

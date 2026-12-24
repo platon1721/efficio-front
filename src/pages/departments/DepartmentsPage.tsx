@@ -38,7 +38,7 @@ export function DepartmentsPage() {
                 </div>
                 <button
                     onClick={() => navigate(`/tenants/${tenantId}/department-types`)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                 >
                     <Boxes className="h-4 w-4" />
                     Manage types

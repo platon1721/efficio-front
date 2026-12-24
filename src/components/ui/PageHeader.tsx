@@ -42,7 +42,7 @@ export function PageHeader({
     );
 }
 
-/** The green "Add …" button used in page headers. */
+/** The gradient "Add …" button used in page headers. */
 export function PrimaryButton({ icon: Icon, children, onClick, disabled }: {
     icon?: LucideIcon;
     children: ReactNode;
@@ -53,7 +53,7 @@ export function PrimaryButton({ icon: Icon, children, onClick, disabled }: {
         <button
             onClick={onClick}
             disabled={disabled}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand-gradient px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50"
         >
             {Icon && <Icon className="h-4 w-4" />} {children}
         </button>

@@ -79,7 +79,7 @@ export function TenantDetailPage() {
             <div className="grid gap-3 sm:grid-cols-2">
                 <SectionCard
                     to={`/tenants/${tenantId}/departments`}
-                    icon={<Network className="h-5 w-5 text-blue-600" />}
+                    icon={<Network className="h-5 w-5 text-brand-600" />}
                     title="Departments"
                     description="Manage the org structure, hierarchy, and department types."
                 />
@@ -91,7 +91,7 @@ export function TenantDetailPage() {
                 />
                 <SectionCard
                     to={`/tenants/${tenantId}/members`}
-                    icon={<Users className="h-5 w-5 text-blue-600" />}
+                    icon={<Users className="h-5 w-5 text-brand-600" />}
                     title="Members"
                     description="Invite users, assign roles, and manage access."
                 />

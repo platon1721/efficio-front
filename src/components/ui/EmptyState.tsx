@@ -9,7 +9,7 @@ export function EmptyState({ icon: Icon, text, actionLabel, onAction }: {
             <Icon className="mx-auto h-8 w-8 text-gray-300" />
             <p className="mt-2 text-sm text-gray-500">{text}</p>
             {actionLabel && onAction && (
-                <button onClick={onAction} className="mt-3 text-sm font-medium text-emerald-700 hover:text-emerald-900">{actionLabel}</button>
+                <button onClick={onAction} className="mt-3 text-sm font-medium text-brand-700 hover:text-brand-900">{actionLabel}</button>
             )}
         </div>
     );

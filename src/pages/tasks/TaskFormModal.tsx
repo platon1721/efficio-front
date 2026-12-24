@@ -140,7 +140,7 @@ export function TaskFormModal({
             <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                     <h2 className="flex items-center gap-2 font-semibold text-gray-900">
-                        <ClipboardList className="h-5 w-5 text-emerald-600" />
+                        <ClipboardList className="h-5 w-5 text-brand-600" />
                         {heading}
                     </h2>
                     <button onClick={onClose} className="rounded p-1 text-gray-400 hover:bg-gray-100">
@@ -171,7 +171,7 @@ export function TaskFormModal({
                             onChange={(e) => setTitle(e.target.value)}
                             maxLength={200}
                             placeholder="e.g. Clean the shelves in bar 2"
-                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                         />
                     </div>
 
@@ -182,7 +182,7 @@ export function TaskFormModal({
                             onChange={(e) => setDescription(e.target.value)}
                             rows={3}
                             maxLength={4000}
-                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                         />
                     </div>
 
@@ -199,7 +199,7 @@ export function TaskFormModal({
                                     type="datetime-local"
                                     value={startAt}
                                     onChange={(e) => setStartAt(e.target.value)}
-                                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                                 />
                                 {!startAt && <p className="mt-1 text-xs text-gray-400">Empty = active right away</p>}
                             </div>
@@ -209,7 +209,7 @@ export function TaskFormModal({
                                     type="datetime-local"
                                     value={deadline}
                                     onChange={(e) => setDeadline(e.target.value)}
-                                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                                 />
                             </div>
                         </div>
@@ -220,7 +220,7 @@ export function TaskFormModal({
                         <select
                             value={priority}
                             onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                         >
                             <option value="Low">Low</option>
                             <option value="Medium">Medium</option>
@@ -247,7 +247,7 @@ export function TaskFormModal({
                                 />
                             </div>
                             {departmentIds.length > 1 && (
-                                <p className="mt-1 text-xs text-blue-600">
+                                <p className="mt-1 text-xs text-brand-600">
                                     Each department gets its own copy, free for its members to claim.
                                 </p>
                             )}
@@ -282,7 +282,7 @@ export function TaskFormModal({
                             <select
                                 value={reviewerId}
                                 onChange={(e) => setReviewerId(e.target.value)}
-                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                             >
                                 <option value="">No review — done when submitted</option>
                                 {reviewerOptions.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
@@ -292,13 +292,13 @@ export function TaskFormModal({
                 </div>
 
                 <div className="flex justify-end gap-2 border-t border-gray-100 px-5 py-4">
-                    <button onClick={onClose} className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    <button onClick={onClose} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                         Cancel
                     </button>
                     <button
                         onClick={() => save.mutate()}
                         disabled={!canSubmit || save.isPending}
-                        className="rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                        className="rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50"
                     >
                         {save.isPending ? 'Saving…' : editing ? 'Save changes' : parent ? 'Add subtask' : 'Create task'}
                     </button>

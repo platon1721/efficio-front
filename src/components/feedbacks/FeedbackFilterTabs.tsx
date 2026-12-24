@@ -53,7 +53,7 @@ export function FeedbackToolbar({
     sort: FeedbackSort;
     onSort: (v: FeedbackSort) => void;
 }) {
-    const inputClass = 'w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100';
+    const inputClass = 'w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100';
     return (
         <Toolbar>
             <SearchInput value={search} onChange={onSearch} placeholder="Search title, tags or author…" />

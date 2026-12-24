@@ -17,7 +17,7 @@ export function usePopover() {
 }
 
 export const toolbarButton =
-    'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200';
+    'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-200';
 
 const panel = 'absolute top-full z-30 mt-1.5 rounded-xl border border-gray-200 bg-white shadow-lg';
 
@@ -34,7 +34,7 @@ export function SearchInput({ value, onChange, placeholder }: { value: string; o
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
-                className="h-11 w-full rounded-xl border border-gray-200 bg-white pl-10 pr-9 text-sm placeholder:text-gray-400 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                className="h-11 w-full rounded-xl border border-gray-200 bg-white pl-10 pr-9 text-sm placeholder:text-gray-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
             />
             {value && (
                 <button onClick={() => onChange('')} title="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:bg-gray-100">
@@ -89,11 +89,11 @@ export function Dropdown<T extends string>({
                                         aria-selected={selected}
                                         onClick={() => { onChange(o.value); setOpen(false); }}
                                         className={`flex w-full items-center justify-between gap-6 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm ${
-                                            selected ? 'bg-emerald-50 font-medium text-emerald-800' : 'text-gray-700 hover:bg-gray-50'
+                                            selected ? 'bg-brand-50 font-medium text-brand-800' : 'text-gray-700 hover:bg-gray-50'
                                         }`}
                                     >
                                         {o.label}
-                                        {selected && <Check className="h-4 w-4 text-emerald-600" />}
+                                        {selected && <Check className="h-4 w-4 text-brand-600" />}
                                     </button>
                                 </li>
                             );
@@ -124,11 +124,11 @@ export function PopoverButton({
                 type="button"
                 onClick={() => setOpen(!open)}
                 aria-expanded={open}
-                className={`${toolbarButton} ${activeCount ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : ''}`}
+                className={`${toolbarButton} ${activeCount ? 'border-brand-300 bg-brand-50 text-brand-800' : ''}`}
             >
                 {icon}
                 {label}
-                {activeCount > 0 && <span className="rounded-full bg-emerald-600 px-1.5 text-xs font-semibold text-white">{activeCount}</span>}
+                {activeCount > 0 && <span className="rounded-full bg-brand-gradient px-1.5 text-xs font-semibold text-white">{activeCount}</span>}
             </button>
             {open && (
                 <div className={`${panel} ${width} p-4 ${align === 'right' ? 'right-0' : 'left-0'}`}>

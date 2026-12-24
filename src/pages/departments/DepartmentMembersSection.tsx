@@ -45,7 +45,7 @@ export function DepartmentMembersSection({
                 </h3>
                 <button
                     onClick={() => setShowAdd(true)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-2.5 py-1.5 text-xs font-medium text-white hover:brightness-110"
                 >
                     <UserPlus className="h-3.5 w-3.5" />
                     Add member
@@ -60,7 +60,7 @@ export function DepartmentMembersSection({
                         const name = [m.firstName, m.lastName].filter(Boolean).join(' ');
                         return (
                             <div key={m.userId} className="flex items-center gap-3 px-5 py-3">
-                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-xs font-medium text-blue-700">
+                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-50 text-xs font-medium text-brand-700">
                                     {(name[0] ?? m.email[0] ?? '?').toUpperCase()}
                                 </div>
                                 <div className="flex-1">

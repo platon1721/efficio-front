@@ -21,7 +21,7 @@ export function DetailHeader({
     return (
         <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3.5">
-                <div className="flex h-13 w-13 items-center justify-center rounded-xl bg-blue-50 text-lg font-medium text-blue-700">
+                <div className="flex h-13 w-13 items-center justify-center rounded-xl bg-brand-50 text-lg font-medium text-brand-700">
                     {initials}
                 </div>
                 <div>

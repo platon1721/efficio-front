@@ -41,7 +41,7 @@ export function MembersPage() {
                 </div>
                 <button
                     onClick={() => setShowInvite(true)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
                 >
                     <UserPlus className="h-4 w-4" />
                     Invite user
@@ -68,7 +68,7 @@ export function MembersPage() {
                                     <td className="px-5 py-3.5">
                                         <div className="flex items-center gap-2.5">
                                             <div
-                                                className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-xs font-medium text-blue-700">
+                                                className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-50 text-xs font-medium text-brand-700">
                                                 {(displayName[0] ?? member.email[0] ?? '?').toUpperCase()}
                                             </div>
                                             <div>

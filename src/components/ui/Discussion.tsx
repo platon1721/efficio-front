@@ -125,7 +125,7 @@ function CommentItem({
                         <span className="text-sm font-semibold text-gray-900">{c.authorName ?? 'Unknown'}</span>
                         <span className="text-xs text-gray-400">{timeAgo(c.createdAt)}{c.editedAt ? ' · edited' : ''}</span>
                         {c.isQuestion && (c.isAnswered ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700">
                                 <CheckCircle2 className="h-3 w-3" /> Answered
                             </span>
                         ) : (
@@ -173,10 +173,10 @@ function CommentItem({
                             rows={2}
                             maxLength={2000}
                             autoFocus
-                            className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                            className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                         />
                         <div className="flex gap-2">
-                            <button onClick={save} disabled={!text.trim()} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
+                            <button onClick={save} disabled={!text.trim()} className="inline-flex items-center gap-1 rounded-lg bg-brand-gradient px-2.5 py-1 text-xs font-medium text-white hover:brightness-110 disabled:opacity-50">
                                 <Check className="h-3.5 w-3.5" /> Save
                             </button>
                             <button onClick={() => setEditing(false)} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-2.5 py-1 text-xs text-gray-600 hover:bg-gray-50">
@@ -191,7 +191,7 @@ function CommentItem({
                 {!editing && (onReply || locked) && (
                     <div className="mt-1 flex items-center gap-3 text-xs">
                         {onReply && (
-                            <button onClick={onReply} className="inline-flex items-center gap-1 font-medium text-gray-500 hover:text-emerald-700">
+                            <button onClick={onReply} className="inline-flex items-center gap-1 font-medium text-gray-500 hover:text-brand-700">
                                 <Reply className="h-3.5 w-3.5" /> Reply
                             </button>
                         )}
@@ -229,7 +229,7 @@ function Composer({
     };
 
     return (
-        <div className={`rounded-xl border bg-white transition focus-within:ring-2 ${question ? 'border-amber-300 focus-within:ring-amber-100' : 'border-gray-200 focus-within:border-emerald-400 focus-within:ring-emerald-100'}`}>
+        <div className={`rounded-xl border bg-white transition focus-within:ring-2 ${question ? 'border-amber-300 focus-within:ring-amber-100' : 'border-gray-200 focus-within:border-brand-400 focus-within:ring-brand-100'}`}>
             <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -264,7 +264,7 @@ function Composer({
                         onClick={send}
                         disabled={!text.trim() || busy}
                         aria-label="Send"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-1.5 text-xs font-medium text-white hover:brightness-110 disabled:opacity-40"
                     >
                         <Send className="h-3.5 w-3.5" /> {question ? 'Ask' : 'Send'}
                     </button>

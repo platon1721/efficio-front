@@ -22,7 +22,7 @@ export function TaskTextDialog({
 }) {
     const [text, setText] = useState('');
     const tones = {
-        emerald: 'bg-emerald-600 hover:bg-emerald-700',
+        emerald: 'bg-brand-gradient hover:brightness-110',
         violet: 'bg-violet-600 hover:bg-violet-700',
         rose: 'bg-rose-600 hover:bg-rose-700',
     };
@@ -49,11 +49,11 @@ export function TaskTextDialog({
                         maxLength={2000}
                         autoFocus
                         placeholder={placeholder}
-                        className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                     />
                 </div>
                 <div className="flex justify-end gap-2 border-t border-gray-100 px-5 py-4">
-                    <button onClick={onClose} className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    <button onClick={onClose} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                         Cancel
                     </button>
                     <button

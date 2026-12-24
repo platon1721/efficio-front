@@ -45,7 +45,7 @@ export function DeadlineDialog({
                             type="datetime-local"
                             value={value}
                             onChange={(e) => setValue(e.target.value)}
-                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                         />
                         {tooEarly && (
                             <p className="mt-1 text-xs text-red-600">
@@ -63,7 +63,7 @@ export function DeadlineDialog({
                             rows={3}
                             maxLength={1000}
                             placeholder={notePlaceholder}
-                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                         />
                     </div>
                 </div>
@@ -72,7 +72,7 @@ export function DeadlineDialog({
                     <button
                         onClick={() => iso && onConfirm(iso, note.trim())}
                         disabled={blocked || busy}
-                        className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                        className="rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50"
                     >
                         {busy ? 'Saving…' : confirmLabel}
                     </button>

@@ -75,7 +75,7 @@ export function CreateFeedbackModal({
             <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                     <h2 className="flex items-center gap-2 font-semibold text-gray-900">
-                        <MessageSquarePlus className="h-5 w-5 text-emerald-600" />
+                        <MessageSquarePlus className="h-5 w-5 text-brand-600" />
                         New feedback
                     </h2>
                     <button onClick={onClose} className="rounded p-1 text-gray-400 hover:bg-gray-100">
@@ -98,7 +98,7 @@ export function CreateFeedbackModal({
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             placeholder="e.g. Bowling machine broken on lane 2"
-                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                         />
                     </div>
 
@@ -110,7 +110,7 @@ export function CreateFeedbackModal({
                             onChange={(e) => setBody(e.target.value)}
                             rows={4}
                             placeholder="Describe what happened…"
-                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                         />
                     </div>
 
@@ -129,7 +129,7 @@ export function CreateFeedbackModal({
                                         onClick={() => toggleDepartment(d.id)}
                                         className={`rounded-full border px-3 py-1 text-sm ${
                                             selected
-                                                ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                                                ? 'border-brand-500 bg-brand-50 text-brand-700'
                                                 : 'border-gray-300 text-gray-600 hover:bg-gray-50'
                                         }`}
                                     >
@@ -156,12 +156,12 @@ export function CreateFeedbackModal({
                                     if (e.key === 'Enter') { e.preventDefault(); addTag(); }
                                 }}
                                 placeholder="e.g. lane 2, jam…"
-                                className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                             />
                             <button
                                 type="button"
                                 onClick={addTag}
-                                className="flex items-center gap-1 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
+                                className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
                             >
                                 <Plus className="h-4 w-4" /> Add
                             </button>
@@ -182,13 +182,13 @@ export function CreateFeedbackModal({
                 </div>
 
                 <div className="flex justify-end gap-2 border-t border-gray-100 px-5 py-4">
-                    <button onClick={onClose} className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    <button onClick={onClose} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                         Cancel
                     </button>
                     <button
                         onClick={() => create.mutate()}
                         disabled={!canSubmit || create.isPending}
-                        className="rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                        className="rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50"
                     >
                         {create.isPending ? 'Saving…' : 'Add feedback'}
                     </button>

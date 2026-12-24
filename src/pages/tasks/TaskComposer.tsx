@@ -34,7 +34,7 @@ type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; at: st
 const personName = (p: { firstName?: string; lastName?: string; email: string }) =>
     `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || p.email;
 const newKey = () => Math.random().toString(36).slice(2, 10);
-const input = 'mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100';
+const input = 'mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100';
 const label = 'block text-sm font-medium text-gray-700';
 
 /**
@@ -276,7 +276,7 @@ export function TaskComposer({
                 {/* Header */}
                 <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-6 py-4">
                     <h2 className="flex items-center gap-2.5 text-lg font-semibold text-gray-900">
-                        <ClipboardCheck className="h-5 w-5 text-emerald-600" />
+                        <ClipboardCheck className="h-5 w-5 text-brand-600" />
                         {draft ? 'Continue draft' : 'New task'}
                     </h2>
                     <div className="flex items-center gap-3">
@@ -321,7 +321,7 @@ export function TaskComposer({
                                         placeholder={departmentIds.length && (complex || fromFeedback || draftId) ? 'Change department…' : 'Add a department…'} />
                                 </div>
                                 {multi && (
-                                    <p className="mt-1 text-xs text-blue-600">
+                                    <p className="mt-1 text-xs text-brand-600">
                                         Each department gets its own copy, free for its members to claim. Drafts keep one department, so these are created directly.
                                     </p>
                                 )}
@@ -399,7 +399,7 @@ export function TaskComposer({
                                                 <span className="mt-2 w-5 shrink-0 text-xs font-semibold tabular-nums text-gray-400">{i + 1}.</span>
                                                 <input value={s.title} onChange={(e) => patchSub(s.key, { title: e.target.value })} maxLength={200}
                                                     placeholder="What needs doing?" autoFocus={!s.id && i === subtasks.length - 1 && subtasks.length > 1}
-                                                    className="block w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+                                                    className="block w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100" />
                                                 <button onClick={() => setSubtasks((l) => l.filter((x) => x.key !== s.key))} title="Remove subtask"
                                                     className="mt-0.5 rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600">
                                                     <Trash2 className="h-4 w-4" />
@@ -409,11 +409,11 @@ export function TaskComposer({
                                                 <div className="grid grid-cols-2 gap-2">
                                                     <label className="text-[11px] text-gray-500">Starts
                                                         <input type="datetime-local" value={s.startAt} onChange={(e) => patchSub(s.key, { startAt: e.target.value })}
-                                                            className="mt-0.5 block w-full rounded-lg border border-gray-300 px-2 py-1 text-xs focus:border-emerald-400 focus:outline-none" />
+                                                            className="mt-0.5 block w-full rounded-lg border border-gray-300 px-2 py-1 text-xs focus:border-brand-400 focus:outline-none" />
                                                     </label>
                                                     <label className="text-[11px] text-gray-500">Deadline <span className="text-red-500">*</span>
                                                         <input type="datetime-local" value={s.deadline} onChange={(e) => patchSub(s.key, { deadline: e.target.value })}
-                                                            className={`mt-0.5 block w-full rounded-lg border px-2 py-1 text-xs focus:border-emerald-400 focus:outline-none ${s.deadline ? 'border-gray-300' : 'border-amber-300'}`} />
+                                                            className={`mt-0.5 block w-full rounded-lg border px-2 py-1 text-xs focus:border-brand-400 focus:outline-none ${s.deadline ? 'border-gray-300' : 'border-amber-300'}`} />
                                                     </label>
                                                 </div>
                                                 {department ? (
@@ -422,19 +422,19 @@ export function TaskComposer({
                                                 ) : <p className="text-xs text-gray-400">Choose a department to pick people.</p>}
                                                 <div className="flex gap-2">
                                                     <select value={s.reviewerId} onChange={(e) => patchSub(s.key, { reviewerId: e.target.value })}
-                                                        className="min-w-0 flex-1 rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs focus:border-emerald-400 focus:outline-none">
+                                                        className="min-w-0 flex-1 rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs focus:border-brand-400 focus:outline-none">
                                                         <option value="">No review</option>
                                                         {reviewerOptions(s.assigneeIds).map((o) => <option key={o.id} value={o.id}>Review: {o.name}</option>)}
                                                     </select>
                                                     <select value={s.priority} onChange={(e) => patchSub(s.key, { priority: e.target.value as TaskPriority })}
-                                                        className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs focus:border-emerald-400 focus:outline-none">
+                                                        className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs focus:border-brand-400 focus:outline-none">
                                                         <option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option>
                                                     </select>
                                                 </div>
                                             </div>
                                         </div>
                                     ))}
-                                    <button onClick={addSub} className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-gray-200 bg-white py-3 text-sm font-medium text-gray-500 hover:border-emerald-300 hover:text-emerald-700">
+                                    <button onClick={addSub} className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-gray-200 bg-white py-3 text-sm font-medium text-gray-500 hover:border-brand-300 hover:text-brand-700">
                                         <Plus className="h-4 w-4" /> Add {subtasks.length ? 'another ' : ''}subtask
                                     </button>
                                 </div>
@@ -460,7 +460,7 @@ export function TaskComposer({
                             </button>
                         )}
                         <button onClick={() => void publish()} disabled={missing.length > 0 || publishing}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3.5 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
                             {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : multi ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}
                             {publishLabel}
                         </button>
@@ -476,8 +476,8 @@ function KindCard({ icon: Icon, active, title, text, onClick }: {
 }) {
     return (
         <button type="button" onClick={onClick} aria-pressed={active}
-            className={`rounded-xl border-2 p-4 text-left transition ${active ? 'border-emerald-500 bg-emerald-50/40' : 'border-gray-200 hover:border-gray-300'}`}>
-            <Icon className={`h-6 w-6 ${active ? 'text-emerald-600' : 'text-gray-400'}`} />
+            className={`rounded-xl border-2 p-4 text-left transition ${active ? 'border-brand-500 bg-brand-50/40' : 'border-gray-200 hover:border-gray-300'}`}>
+            <Icon className={`h-6 w-6 ${active ? 'text-brand-600' : 'text-gray-400'}`} />
             <p className="mt-2 text-sm font-semibold text-gray-900">{title}</p>
             <p className="mt-0.5 text-xs text-gray-500">{text}</p>
         </button>
@@ -489,7 +489,7 @@ function SaveIndicator({ state, multi, canDraft }: { state: SaveState; multi: bo
     if (!canDraft && state.kind === 'idle') return <span className="text-xs text-gray-400">Saves once it has a title and a department</span>;
     switch (state.kind) {
         case 'saving': return <span className="inline-flex items-center gap-1 text-xs text-gray-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving…</span>;
-        case 'saved': return <span className="inline-flex items-center gap-1 text-xs text-gray-500"><Check className="h-3.5 w-3.5 text-emerald-600" /> Saved {timeAgo(state.at)}</span>;
+        case 'saved': return <span className="inline-flex items-center gap-1 text-xs text-gray-500"><Check className="h-3.5 w-3.5 text-brand-600" /> Saved {timeAgo(state.at)}</span>;
         case 'error': return <span className="inline-flex items-center gap-1 text-xs text-red-600" title={state.message}><AlertCircle className="h-3.5 w-3.5" /> Not saved</span>;
         default: return null;
     }

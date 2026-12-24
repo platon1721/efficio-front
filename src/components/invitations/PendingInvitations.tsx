@@ -55,18 +55,18 @@ export function PendingInvitations({ emptyState }: { emptyState?: ReactNode }) {
                     className="flex items-center gap-5 rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
                 >
                     {/* Icon */}
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-blue-50">
-                        <Mail className="h-6 w-6 text-blue-600" />
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-brand-50">
+                        <Mail className="h-6 w-6 text-brand-600" />
                     </div>
 
                     {/* Text */}
                     <div className="min-w-0 flex-1">
-            <span className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+            <span className="text-xs font-semibold uppercase tracking-wide text-brand-600">
               Workspace invitation
             </span>
                         <p className="mt-0.5 text-base text-gray-900">
                             You've been invited to join{' '}
-                            <span className="font-bold text-blue-600">{inv.tenantName}</span>
+                            <span className="font-bold text-brand-600">{inv.tenantName}</span>
                         </p>
                         <div className="mt-1.5 flex items-center gap-4 text-xs text-gray-500">
                             {inv.invitedByName && (
@@ -90,7 +90,7 @@ export function PendingInvitations({ emptyState }: { emptyState?: ReactNode }) {
                         <button
                             onClick={() => accept.mutate(inv.tenantId)}
                             disabled={busy}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"
                         >
                             <Check className="h-4 w-4" />
                             Accept

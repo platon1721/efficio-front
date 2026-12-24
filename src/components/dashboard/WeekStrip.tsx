@@ -35,7 +35,7 @@ export function WeekStrip() {
                         {/* TODAY badge — sits above the card */}
                         {d.today && (
                             <div className="absolute -top-3 left-1/2 z-10 -translate-x-1/2">
-                <span className="rounded-md bg-blue-600 px-3 py-1 text-xs font-bold tracking-wide text-white shadow-sm">
+                <span className="rounded-lg bg-brand-gradient px-3 py-1 text-xs font-bold tracking-wide text-white shadow-sm">
                   TODAY
                 </span>
                             </div>
@@ -45,7 +45,7 @@ export function WeekStrip() {
                         <div
                             className={`h-full rounded-xl border px-3 pb-3 pt-5 ${
                                 d.today
-                                    ? 'border-2 border-blue-500 bg-blue-50/40'
+                                    ? 'border-2 border-brand-500 bg-brand-50/40'
                                     : isOff
                                         ? 'border-gray-200 bg-gray-50/60'
                                         : 'border-gray-200 bg-green-50/30'
@@ -54,7 +54,7 @@ export function WeekStrip() {
                         >
                             {/* Content — counter-skewed so text is upright */}
                             <div style={{ transform: 'skewX(6deg)' }} className="text-center">
-                                <div className={`text-base font-bold ${d.today ? 'text-blue-700' : 'text-gray-800'}`}>
+                                <div className={`text-base font-bold ${d.today ? 'text-brand-700' : 'text-gray-800'}`}>
                                     {d.day}
                                 </div>
                                 <div className="mt-0.5 text-sm text-gray-400">{d.date}</div>
@@ -63,7 +63,7 @@ export function WeekStrip() {
                                 <div className="my-3 flex justify-center">
                   <span
                       className={`h-3 w-3 rounded-full ${
-                          d.today ? 'bg-blue-500' : isOff ? 'bg-gray-400' : 'bg-green-500'
+                          d.today ? 'bg-brand-500' : isOff ? 'bg-gray-400' : 'bg-green-500'
                       }`}
                   />
                                 </div>
@@ -71,7 +71,7 @@ export function WeekStrip() {
                                 {/* Shift or OFF */}
                                 <div
                                     className={`whitespace-nowrap text-sm font-semibold ${
-                                        d.today ? 'text-blue-700' : isOff ? 'text-gray-400' : 'text-green-600'
+                                        d.today ? 'text-brand-700' : isOff ? 'text-gray-400' : 'text-green-600'
                                     }`}
                                 >
                                     {isOff ? 'OFF' : d.shift}
@@ -81,7 +81,7 @@ export function WeekStrip() {
 
                         {/* Active underline */}
                         {d.today && (
-                            <div className="mx-auto mt-1 h-1 w-4/5 rounded-full bg-blue-600" />
+                            <div className="mx-auto mt-1 h-1 w-4/5 rounded-full bg-brand-600" />
                         )}
                     </div>
                 );

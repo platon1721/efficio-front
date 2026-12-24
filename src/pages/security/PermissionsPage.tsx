@@ -39,7 +39,7 @@ export function PermissionsPage() {
                 </div>
                 <button
                     onClick={() => setShowCreate(true)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
                 >
                     <Plus className="h-4 w-4" />
                     Add Permission
@@ -77,7 +77,7 @@ export function PermissionsPage() {
                                 <td className="px-5 py-3 text-sm font-mono text-gray-900">{perm.key}</td>
                                 <td className="px-5 py-3 text-sm text-gray-900">{perm.name ?? '—'}</td>
                                 <td className="px-5 py-3">
-                    <span className="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
+                    <span className="inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
                       {perm.moduleName ?? '—'}
                     </span>
                                 </td>
@@ -134,18 +134,18 @@ function CreateForm({
                 <div className="grid gap-3 sm:grid-cols-3">
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Key</label>
-                        <input className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="e.g. users.read"
+                        <input className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="e.g. users.read"
                                {...register('key', { required: 'Key is required' })} />
                         {errors.key && <p className="mt-1 text-xs text-red-600">{errors.key.message}</p>}
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Name</label>
-                        <input className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="e.g. View Users"
+                        <input className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="e.g. View Users"
                                {...register('name')} />
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Module</label>
-                        <select className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                        <select className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
                                 {...register('moduleId', { required: 'Module is required' })}>
                             <option value="">Select...</option>
                             {modules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -157,8 +157,8 @@ function CreateForm({
                     <input type="checkbox" className="rounded border-gray-300" {...register('isActive')} /> Active
                 </label>
                 <div className="flex justify-end gap-2 pt-2">
-                    <button type="button" onClick={onClose} className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
-                    <button type="submit" disabled={isSubmitting} className="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                    <button type="button" onClick={onClose} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
+                    <button type="submit" disabled={isSubmitting} className="rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50">
                         {isSubmitting ? 'Creating...' : 'Create'}
                     </button>
                 </div>

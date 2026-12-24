@@ -47,7 +47,7 @@ export function SubTaskList({
                         value={order}
                         onChange={(e) => setOrder(e.target.value as 'added' | 'deadline' | 'priority')}
                         aria-label="Order subtasks"
-                        className="rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-600 focus:border-emerald-400 focus:outline-none"
+                        className="rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-600 focus:border-brand-400 focus:outline-none"
                     >
                         <option value="added">In added order</option>
                         <option value="deadline">By deadline</option>
@@ -57,7 +57,7 @@ export function SubTaskList({
                 {canAdd && (
                     <button
                         onClick={onAdd}
-                        className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
                     >
                         <Plus className="h-3.5 w-3.5" /> Add subtask
                     </button>
@@ -91,7 +91,7 @@ export function SubTaskList({
                                     <p className={`truncate text-sm ${finished ? 'text-gray-400 line-through' : 'text-gray-800'}`}>{s.title}</p>
                                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
                                         {!s.isInPool && s.assignees.length > 0 && <AvatarStack people={s.assignees.map((a) => ({ id: a.userId, name: a.name }))} max={2} />}
-                                        <span className={s.isInPool ? 'font-medium text-blue-600' : ''}>{people}</span>
+                                        <span className={s.isInPool ? 'font-medium text-brand-600' : ''}>{people}</span>
                                         {s.reviewer && <span>· review: {s.reviewer.name}</span>}
                                     </div>
                                 </div>

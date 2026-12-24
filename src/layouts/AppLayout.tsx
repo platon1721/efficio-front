@@ -1,5 +1,7 @@
-import { Outlet, Link, useNavigate } from 'react-router-dom';
-import { LogOut, Building2, LayoutDashboard, Boxes, Key, MessageSquare, ListTodo } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Outlet, Link, NavLink, useNavigate } from 'react-router-dom';
+import { LogOut, Building2, LayoutDashboard, Boxes, Key, MessageSquare, ListTodo, type LucideIcon } from 'lucide-react';
+import { Logo } from '../components/brand/Logo';
 import { toast } from 'sonner';
 import { useAuth } from '../auth/AuthProvider';
 import { NotificationBell } from "../components/notifications/NotificationBell.tsx";
@@ -15,81 +17,51 @@ export function AppLayout() {
         navigate('/login');
     };
 
+    const initial = (user?.email ?? '?').charAt(0).toUpperCase();
+
     return (
         <div className="flex h-screen bg-gray-50">
             {/* Sidebar */}
-            <aside className="flex w-64 flex-col border-r border-gray-200 bg-white">
-                <div className="flex h-14 items-center border-b border-gray-200 px-4">
-                    <h1 className="text-lg font-bold text-gray-900">Efficio</h1>
+            <aside className="flex w-64 shrink-0 flex-col border-r border-gray-200/80 bg-white">
+                <div className="flex h-16 items-center px-5">
+                    <Link to="/" aria-label="Efficio home"><Logo size="sm" /></Link>
                 </div>
 
-                <nav className="flex-1 space-y-1 px-3 py-4">
-                    <Link
-                        to="/"
-                        className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                    >
-                        <LayoutDashboard className="h-4 w-4" />
-                        Dashboard
-                    </Link>
-                    <Link
-                        to="/tenants"
-                        className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                    >
-                        <Building2 className="h-4 w-4" />
-                        Tenants
-                    </Link>
-                    <Link
-                        to="/feedbacks"
-                        className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                    >
-                        <MessageSquare className="h-4 w-4" />
-                        Feedbacks
-                    </Link>
-                    <Link
-                        to="/tasks"
-                        className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                    >
-                        <ListTodo className="h-4 w-4" />
-                        Tasks
-                    </Link>
+                <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
+                    <NavItem to="/" icon={LayoutDashboard} end>Dashboard</NavItem>
+                    <NavItem to="/tasks" icon={ListTodo}>Tasks</NavItem>
+                    <NavItem to="/feedbacks" icon={MessageSquare}>Feedbacks</NavItem>
+
+                    <NavHeading>Management</NavHeading>
+                    <NavItem to="/tenants" icon={Building2}>Tenants</NavItem>
 
                     {/* Platform Admin section */}
                     {user?.isPlatformAdmin && (
                         <>
-                            <div className="pt-4 pb-1 px-3">
-                                <p className="text-xs font-semibold uppercase text-gray-400">Platform</p>
-                            </div>
-                            <Link
-                                to="/modules"
-                                className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                            >
-                                <Boxes className="h-4 w-4" />
-                                Modules
-                            </Link>
-                            <Link
-                                to="/permissions"
-                                className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                            >
-                                <Key className="h-4 w-4" />
-                                Permissions
-                            </Link>
+                            <NavHeading>Platform</NavHeading>
+                            <NavItem to="/modules" icon={Boxes}>Modules</NavItem>
+                            <NavItem to="/permissions" icon={Key}>Permissions</NavItem>
                         </>
                     )}
                 </nav>
 
                 {/* User footer */}
-                <div className="border-t border-gray-200 p-4">
-                    <div className="flex items-center justify-between">
-                        <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-gray-900">{user?.email}</p>
+                <div className="border-t border-gray-100 p-3">
+                    <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
+                            {initial}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-gray-900">{user?.email}</p>
                             {user?.isPlatformAdmin && (
-                                <p className="text-xs text-blue-600">Platform Admin</p>
+                                <p className="text-xs font-medium text-brand-600">Platform Admin</p>
                             )}
                         </div>
                         <button
                             onClick={handleLogout}
-                            className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                            className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
                             title="Log out"
+                            aria-label="Log out"
                         >
                             <LogOut className="h-4 w-4" />
                         </button>
@@ -100,14 +72,41 @@ export function AppLayout() {
             {/* Main content */}
             <main className="flex-1 overflow-auto">
                 {/* Top bar */}
-                <header className="flex h-14 items-center justify-between border-b border-gray-200 bg-white px-6">
+                <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gray-200/80 bg-white/90 px-6 backdrop-blur">
                     <ContextSelector />
                     <NotificationBell />
                 </header>
-                <div className="p-6">
+                <div className="mx-auto max-w-[1400px] p-6 lg:p-8">
                     <Outlet />
                 </div>
             </main>
         </div>
     );
+}
+
+function NavItem({ to, icon: Icon, end, children }: { to: string; icon: LucideIcon; end?: boolean; children: ReactNode }) {
+    return (
+        <NavLink
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+                `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                    isActive
+                        ? 'bg-brand-soft text-brand-700 ring-1 ring-brand-100'
+                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                }`
+            }
+        >
+            {({ isActive }) => (
+                <>
+                    <Icon className={`h-[18px] w-[18px] ${isActive ? 'text-brand-600' : 'text-gray-400 group-hover:text-gray-600'}`} />
+                    {children}
+                </>
+            )}
+        </NavLink>
+    );
+}
+
+function NavHeading({ children }: { children: ReactNode }) {
+    return <p className="px-3 pb-1 pt-5 text-xs font-medium text-gray-400">{children}</p>;
 }

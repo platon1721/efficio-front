@@ -26,7 +26,7 @@ export function ListCard({
     return (
         <button
             onClick={onOpen}
-            className={`group flex h-28 w-full items-stretch overflow-hidden rounded-2xl border-2 bg-white text-left transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+            className={`group flex h-28 w-full items-stretch overflow-hidden rounded-2xl border-2 bg-white text-left transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                 alert ? 'border-red-200' : status.borderSoft
             } ${finished ? 'opacity-75' : ''}`}
         >

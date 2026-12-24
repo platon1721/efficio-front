@@ -52,7 +52,7 @@ export function InviteUserModal({
             <div className="w-full max-w-md rounded-lg bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                     <h2 className="flex items-center gap-2 font-semibold text-gray-900">
-                        <UserPlus className="h-5 w-5 text-blue-600" />
+                        <UserPlus className="h-5 w-5 text-brand-600" />
                         Invite a user
                     </h2>
                     <button onClick={onClose} className="rounded p-1 text-gray-400 hover:bg-gray-100">
@@ -72,13 +72,13 @@ export function InviteUserModal({
                                 value={email}
                                 onChange={(e) => { setEmail(e.target.value); setFound(null); }}
                                 placeholder="person@example.com"
-                                className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                                 onKeyDown={(e) => { if (e.key === 'Enter' && email.trim()) lookup.mutate(); }}
                             />
                             <button
                                 onClick={() => lookup.mutate()}
                                 disabled={!email.trim() || lookup.isPending}
-                                className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                             >
                                 <Search className="h-4 w-4" />
                                 Find
@@ -101,13 +101,13 @@ export function InviteUserModal({
                 </div>
 
                 <div className="flex justify-end gap-2 border-t border-gray-100 px-5 py-4">
-                    <button onClick={onClose} className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    <button onClick={onClose} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                         Cancel
                     </button>
                     <button
                         onClick={() => invite.mutate()}
                         disabled={!found || invite.isPending}
-                        className="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                        className="rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50"
                     >
                         {invite.isPending ? 'Sending...' : 'Send invitation'}
                     </button>
