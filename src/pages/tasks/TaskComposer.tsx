@@ -241,6 +241,17 @@ export function TaskComposer({
         startAt: list.at(-1)?.startAt ?? '', deadline: list.at(-1)?.deadline ?? '',
     }]);
 
+    // Bring a newly added subtask into view inside its own scroll box.
+    const listRef = useRef<HTMLDivElement>(null);
+    const subCount = useRef(subtasks.length);
+    useEffect(() => {
+        if (subtasks.length > subCount.current) {
+            const el = listRef.current;
+            el?.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+        }
+        subCount.current = subtasks.length;
+    }, [subtasks.length]);
+
     const onDepartments = (ids: string[]) => {
         const next = complex || fromFeedback || draftId ? ids.slice(-1) : ids;
         setDepartmentIds(next);
@@ -261,7 +272,7 @@ export function TaskComposer({
 
     return (
         <Overlay onDismiss={() => void close()} dirty={!canDraft && snapshot !== initialSnapshot}>
-            <div className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl ${complex ? 'max-w-5xl' : 'max-w-2xl'}`}>
+            <div className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl ${complex ? 'max-w-5xl lg:h-[92vh]' : 'max-w-2xl'}`}>
                 {/* Header */}
                 <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-6 py-4">
                     <h2 className="flex items-center gap-2.5 text-lg font-semibold text-gray-900">
@@ -275,23 +286,24 @@ export function TaskComposer({
                     </div>
                 </div>
 
-                <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                {/* With subtasks on a wide screen the two columns scroll on their own; otherwise the body scrolls. */}
+                <div className={`min-h-0 flex-1 px-6 py-5 ${complex ? 'flex flex-col overflow-y-auto lg:overflow-hidden' : 'overflow-y-auto'}`}>
                     {/* Kind */}
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid shrink-0 grid-cols-2 gap-3">
                         <KindCard icon={ClipboardCheck} active={!complex} title="Single task" text="One task for one or more people, or free to claim." onClick={() => switchKind('single')} />
                         <KindCard icon={ListTree} active={complex} title="Task with subtasks" text="A larger task split into parts, each with its own people and dates." onClick={() => switchKind('complex')} />
                     </div>
 
                     {fromFeedback && (
-                        <p className="mt-4 flex items-start gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-800">
+                        <p className="mt-4 flex shrink-0 items-start gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-800">
                             <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                             <span>From feedback <span className="font-semibold">{fromFeedback.title}</span>. It moves to In progress when you publish and closes when the task is done.</span>
                         </p>
                     )}
 
-                    <div className={`mt-5 grid gap-6 ${complex ? 'lg:grid-cols-2' : ''}`}>
+                    <div className={`mt-5 grid gap-6 ${complex ? 'lg:min-h-0 lg:flex-1 lg:grid-cols-2' : ''}`}>
                         {/* Details */}
-                        <section className="space-y-4">
+                        <section className={`space-y-4 ${complex ? 'lg:overflow-y-auto lg:pr-2' : ''}`}>
                             {complex && <h3 className="text-sm font-semibold text-gray-900">Task details</h3>}
                             <div>
                                 <label className={label}>Title <span className="text-red-500">*</span></label>
@@ -373,16 +385,16 @@ export function TaskComposer({
 
                         {/* Subtasks */}
                         {complex && (
-                            <section>
-                                <div className="mb-3 flex items-center justify-between">
+                            <section className="flex flex-col lg:min-h-0">
+                                <div className="mb-3 flex shrink-0 items-center justify-between">
                                     <h3 className="text-sm font-semibold text-gray-900">Subtasks ({subtasks.length})</h3>
                                     <button onClick={addSub} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
                                         <Plus className="h-3.5 w-3.5" /> Add
                                     </button>
                                 </div>
-                                <div className="space-y-3">
+                                <div ref={listRef} className="space-y-3 rounded-xl bg-gray-50/70 p-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                                     {subtasks.map((s, i) => (
-                                        <div key={s.key} className="rounded-xl border border-gray-200 p-3.5">
+                                        <div key={s.key} className="rounded-xl border border-gray-200 bg-white p-3.5">
                                             <div className="flex items-start gap-2">
                                                 <span className="mt-2 w-5 shrink-0 text-xs font-semibold tabular-nums text-gray-400">{i + 1}.</span>
                                                 <input value={s.title} onChange={(e) => patchSub(s.key, { title: e.target.value })} maxLength={200}
@@ -422,7 +434,7 @@ export function TaskComposer({
                                             </div>
                                         </div>
                                     ))}
-                                    <button onClick={addSub} className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-gray-200 py-3 text-sm font-medium text-gray-500 hover:border-emerald-300 hover:text-emerald-700">
+                                    <button onClick={addSub} className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-gray-200 bg-white py-3 text-sm font-medium text-gray-500 hover:border-emerald-300 hover:text-emerald-700">
                                         <Plus className="h-4 w-4" /> Add {subtasks.length ? 'another ' : ''}subtask
                                     </button>
                                 </div>

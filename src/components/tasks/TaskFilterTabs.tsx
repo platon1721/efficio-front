@@ -63,6 +63,10 @@ export function matchesState(t: Task, state: TaskStateFilter): boolean {
         case 'overdue': return t.isOverdue;
         case 'today': return isDueToday(t);
         case 'any': return true;
+        // A result waiting for review or sent back can sit on a subtask: show its parent too.
+        case 'WaitingForReview':
+        case 'Rejected':
+            return t.displayStatus === state || t.subTasks.some((sub) => sub.displayStatus === state);
         default: return t.displayStatus === state;
     }
 }
