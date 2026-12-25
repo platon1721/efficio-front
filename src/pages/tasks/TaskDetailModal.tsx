@@ -4,12 +4,15 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
     X, Trash2, Pencil, Hand, Send, CheckCircle2, RotateCcw, Ban, Undo2, ChevronLeft,
     Calendar, CalendarClock, Building2, ShieldCheck, Flag, Clock, CalendarPlus, MessageSquare,
-    AlertTriangle,
+    AlertTriangle, Repeat,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { tasksApi } from '../../api/tasks';
 import { getApiError } from '../../api/client';
-import type { Task, TaskDeadlineChange, TaskExtensionRequest } from '../../types/api';
+import type { RepeatScope, Task, TaskDeadlineChange, TaskExtensionRequest } from '../../types/api';
+import { RepeatScopeDialog } from '../../components/tasks/RepeatScopeDialog';
+import { RecurrenceDialog } from '../../components/tasks/RecurrenceDialog';
+import { cleanRecurrence, describeRecurrence } from '../../components/tasks/recurrence';
 import { useAuth } from '../../auth/AuthProvider';
 import { timeAgo } from '../../utils/timeAgo';
 import { DeadlineDialog } from '../../components/tasks/DeadlineDialog';
@@ -26,7 +29,7 @@ import { TaskTextDialog } from '../../components/tasks/TaskTextDialog';
 import { TaskFormModal, type TaskFormMode } from './TaskFormModal';
 import { formatDateTime } from '../../utils/dateTime';
 
-type Dialog = 'submit' | 'approve' | 'reject' | 'deadline' | 'askTime' | 'approveOther' | 'decline' | null;
+type Dialog = 'submit' | 'approve' | 'reject' | 'deadline' | 'askTime' | 'approveOther' | 'decline' | 'deleteScope' | 'repeat' | null;
 
 /**
  * Task detail in the shared DetailModal. The buttons come from the server's
@@ -80,23 +83,26 @@ export function TaskDetailModal({
     const run = (fn: () => Promise<unknown>, message: string) =>
         act.mutate(async () => { await fn(); toast.success(message); });
 
-    const remove = async (task: Task) => {
-        if (!confirm(`Delete "${task.title}" permanently? This cannot be undone.`)) return;
+    const remove = async (task: Task, scope?: RepeatScope) => {
+        // A repeat asks how far the delete reaches; that choice is the confirmation.
+        if (task.isRecurring && !scope) { setDialog('deleteScope'); return; }
+        if (!scope && !confirm(`Delete "${task.title}" permanently? This cannot be undone.`)) return;
+        setDialog(null);
         try {
-            await tasksApi.remove(tenantId, task.id);
+            await tasksApi.remove(tenantId, task.id, false, scope);
         } catch (e) {
             const err = getApiError(e);
             if (err.status !== 409) { toast.error(err.detail ?? 'Could not delete'); return; }
             // Last subtask: the server asks to confirm that the parent goes too.
             if (!confirm(`${err.detail}\n\nDelete both?`)) return;
             try {
-                await tasksApi.remove(tenantId, task.id, true);
+                await tasksApi.remove(tenantId, task.id, true, scope);
             } catch (e2) {
                 toast.error(getApiError(e2).detail ?? 'Could not delete');
                 return;
             }
         }
-        toast.success('Task deleted');
+        toast.success(scope === 'following' ? (task.parentTaskId ? 'Subtask deleted here and in later repeats' : 'This and later repeats deleted') : 'Task deleted');
         onChanged();
         onClose();
     };
@@ -116,6 +122,7 @@ export function TaskDetailModal({
                 <>
                     <StatusPill style={cfg} />
                     {t?.isOverdue && <Chip tone="red">Overdue</Chip>}
+                    {t?.isRecurring && <Chip icon={Repeat} tone="brand">{t.recurrence ? describeRecurrence(t.recurrence) : 'Repeating'}</Chip>}
                 </>
             )}
             title={t?.title ?? 'Task'}
@@ -232,6 +239,15 @@ export function TaskDetailModal({
                         <InfoRow icon={Calendar} label="Deadline">{formatDateTime(t.deadline)}</InfoRow>
                         <InfoRow icon={Flag} label="Priority"><PriorityBadge priority={t.priority} /></InfoRow>
                         <InfoRow icon={Building2} label="Department">{t.departmentName ?? '—'}</InfoRow>
+                        {t.recurrence && (
+                            <InfoRow icon={Repeat} label="Repeats">
+                                <span className="block">{describeRecurrence(t.recurrence, { withEnd: true })}</span>
+                                {!t.recurrence.isActive && <span className="block text-xs font-normal text-gray-500">No more repeats</span>}
+                                {t.canDelete && (
+                                    <button onClick={() => setDialog('repeat')} className="mt-0.5 text-xs font-medium text-brand-600 hover:text-brand-800">Change repeat</button>
+                                )}
+                            </InfoRow>
+                        )}
                     </InfoList>
 
                     <div>
@@ -271,6 +287,25 @@ export function TaskDetailModal({
                 </>
             )}
         >
+            {t && dialog === 'deleteScope' && (
+                <RepeatScopeDialog
+                    title={t.parentTaskId ? 'Delete subtask' : 'Delete repeating task'}
+                    action="Delete"
+                    danger
+                    onConfirm={(scope) => void remove(t, scope)}
+                    onClose={() => setDialog(null)}
+                />
+            )}
+            {t && dialog === 'repeat' && t.recurrence && (
+                <RecurrenceDialog
+                    initial={cleanRecurrence(t.recurrence)}
+                    busy={act.isPending}
+                    onSave={(r) => run(() => tasksApi.changeRecurrence(tenantId, t.id, cleanRecurrence(r)), 'Repeat changed from this task on')}
+                    onStop={() => confirm('Stop repeating after this task? Later repeats are removed; completed ones stay.')
+                        && run(() => tasksApi.stopRecurrence(tenantId, t.id), 'No more repeats after this one')}
+                    onClose={() => setDialog(null)}
+                />
+            )}
             {t && dialog === 'submit' && (
                 <TaskTextDialog
                     title={t.reviewer ? 'Submit for review' : 'Mark as done'}

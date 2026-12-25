@@ -416,6 +416,32 @@ export interface TaskSubmission {
     decisionComment?: string;
 }
 
+export type RecurrenceFrequency = 'Daily' | 'Weekly' | 'Monthly';
+export type RecurrenceMonthlyMode = 'DayOfMonth' | 'LastDay' | 'NthWeekday';
+export type WeekDay = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+
+/** How a task repeats. Times of day repeat in timeZoneId. */
+export interface Recurrence {
+    frequency: RecurrenceFrequency;
+    interval: number;
+    weekDays: WeekDay[];
+    monthlyMode?: RecurrenceMonthlyMode | null;
+    monthDay?: number | null;
+    /** 1–4 = first…fourth, 5 = last. */
+    monthWeek?: number | null;
+    monthWeekDay?: WeekDay | null;
+    endsOn?: string | null;
+    maxOccurrences?: number | null;
+    timeZoneId: string;
+    // Response only
+    id?: string;
+    isActive?: boolean;
+    anchorDate?: string | null;
+}
+
+/** For a repeating task: change only this repeat, or later ones too. */
+export type RepeatScope = 'this' | 'following';
+
 export interface Task {
     id: string;
     parentTaskId?: string;
@@ -460,6 +486,11 @@ export interface Task {
     relatedFeedbackId?: string;
     relatedFeedbackTitle?: string;
 
+    /** Top-level repeat: its rule. isRecurring is also set on its subtasks. */
+    recurrence?: Recurrence | null;
+    occurrenceDate?: string | null;
+    isRecurring: boolean;
+
     canEdit: boolean;
     canAddSubTask: boolean;
     canClaim: boolean;
@@ -496,6 +527,7 @@ export interface SaveDraftRequest {
         assigneeIds: string[];
         reviewerId?: string;
     }[];
+    recurrence?: Recurrence | null;
 }
 
 export interface SaveDraftResponse {
@@ -554,6 +586,7 @@ export interface CreateTaskRequest {
     assigneeIds: string[];
     reviewerId?: string;
     relatedFeedbackId?: string;
+    scope?: RepeatScope;
 }
 
 export interface CreateTaskResponse {
@@ -568,4 +601,5 @@ export interface UpdateTaskRequest {
     priority: TaskPriority;
     assigneeIds: string[];
     reviewerId?: string;
+    scope?: RepeatScope;
 }

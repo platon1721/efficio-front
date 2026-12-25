@@ -8,7 +8,8 @@ import { departmentMembersApi } from '../../api/departmentMembers';
 import { membersApi } from '../../api/members';
 import { tasksApi } from '../../api/tasks';
 import { getApiError } from '../../api/client';
-import type { Task, TaskPriority } from '../../types/api';
+import type { RepeatScope, Task, TaskPriority } from '../../types/api';
+import { RepeatScopeDialog } from '../../components/tasks/RepeatScopeDialog';
 import { PeoplePicker, type PersonOption } from '../../components/tasks/PeoplePicker';
 import { toLocalInput, fromLocalInput, formatDateTime } from '../../utils/dateTime';
 
@@ -92,8 +93,12 @@ export function TaskFormModal({
         .filter((m) => m.status === 'Active' && !assigneeIds.includes(m.userId))
         .map((m) => ({ id: m.userId, name: personName(m) }));
 
+    // A repeat (or a subtask of one) asks whether later repeats change too.
+    const repeating = !!(editing?.isRecurring || parent?.isRecurring);
+    const [askScope, setAskScope] = useState(false);
+
     const save = useMutation({
-        mutationFn: async (): Promise<string[]> => {
+        mutationFn: async (scope: RepeatScope): Promise<string[]> => {
             const common = {
                 title: title.trim(),
                 description: description.trim() || undefined,
@@ -105,7 +110,7 @@ export function TaskFormModal({
                 deadline: isContainer ? undefined : fromLocalInput(deadline),
             };
             if (editing) {
-                await tasksApi.update(tenantId, editing.id, common);
+                await tasksApi.update(tenantId, editing.id, { ...common, scope });
                 return [editing.id];
             }
             const created = await tasksApi.create(tenantId, {
@@ -113,11 +118,13 @@ export function TaskFormModal({
                 parentTaskId: parent?.id,
                 departmentIds: parent ? [] : departmentIds,
                 relatedFeedbackId: fromFeedback?.id,
+                scope: parent ? scope : undefined,
             });
             return created.ids;
         },
-        onSuccess: (ids) => {
-            toast.success(editing ? 'Task updated' : parent ? 'Subtask added' : ids.length > 1 ? `${ids.length} tasks created` : 'Task created');
+        onSuccess: (ids, scope) => {
+            const later = scope === 'following' ? ' here and in later repeats' : '';
+            toast.success(editing ? `Task updated${later}` : parent ? `Subtask added${later}` : ids.length > 1 ? `${ids.length} tasks created` : 'Task created');
             onSaved(ids);
         },
         onError: (e) => toast.error(getApiError(e).detail ?? 'Could not save the task'),
@@ -296,7 +303,7 @@ export function TaskFormModal({
                         Cancel
                     </button>
                     <button
-                        onClick={() => save.mutate()}
+                        onClick={() => (repeating ? setAskScope(true) : save.mutate('this'))}
                         disabled={!canSubmit || save.isPending}
                         className="rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50"
                     >
@@ -304,6 +311,15 @@ export function TaskFormModal({
                     </button>
                 </div>
             </div>
+            {askScope && (
+                <RepeatScopeDialog
+                    title={editing ? 'Save changes' : 'Add subtask'}
+                    action={editing ? 'Save' : 'Add'}
+                    busy={save.isPending}
+                    onConfirm={(scope) => { setAskScope(false); save.mutate(scope); }}
+                    onClose={() => setAskScope(false)}
+                />
+            )}
         </Overlay>
     );
 }

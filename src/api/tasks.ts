@@ -7,6 +7,8 @@ import type {
     TaskComment,
     SaveDraftRequest,
     SaveDraftResponse,
+    Recurrence,
+    RepeatScope,
 } from '../types/api';
 
 const base = (tenantId: string) => `/tenants/${tenantId}/tasks`;
@@ -63,8 +65,20 @@ export const tasksApi = {
     },
 
     /** Deleting the last subtask also deletes its parent; that needs confirmParentDelete. */
-    remove: async (tenantId: string, id: string, confirmParentDelete = false): Promise<void> => {
-        await api.delete(`${base(tenantId)}/${id}`, { params: { confirmParentDelete } });
+    remove: async (tenantId: string, id: string, confirmParentDelete = false, scope?: RepeatScope): Promise<void> => {
+        await api.delete(`${base(tenantId)}/${id}`, { params: { confirmParentDelete, scope } });
+    },
+
+    /** New repeat rule from this repeat on; later untouched repeats are recreated. */
+    changeRecurrence: async (tenantId: string, id: string, recurrence: Recurrence): Promise<Task> => {
+        const { data } = await api.put<Task>(`${base(tenantId)}/${id}/recurrence`, { recurrence });
+        return data;
+    },
+
+    /** Stop repeating after this repeat; later ones go, completed ones stay. */
+    stopRecurrence: async (tenantId: string, id: string): Promise<Task> => {
+        const { data } = await api.delete<Task>(`${base(tenantId)}/${id}/recurrence`);
+        return data;
     },
 
     /** Start a draft; only its creator sees it. */

@@ -1,4 +1,5 @@
-import { Hand, ShieldCheck, Building2 } from 'lucide-react';
+import { Hand, ShieldCheck, Building2, Repeat } from 'lucide-react';
+import { describeRecurrence } from './recurrence';
 import type { Task } from '../../types/api';
 import { ListCard, AsideValue, AvatarStack, Chip } from '../ui';
 import { taskStatusConfig } from './taskStatusConfig';
@@ -38,6 +39,11 @@ export function TaskCard({ task, onOpen, showDepartment }: { task: Task; onOpen:
                         <span className="text-gray-400">No one assigned</span>
                     )}
                     {task.reviewer && <Chip icon={ShieldCheck} tone="violet">{task.reviewer.name ?? 'Reviewer'}</Chip>}
+                    {task.isRecurring && (
+                        <Chip icon={Repeat} tone="brand" title={task.recurrence ? describeRecurrence(task.recurrence, { withEnd: true }) : undefined}>
+                            {task.recurrence ? describeRecurrence(task.recurrence) : 'Repeats'}
+                        </Chip>
+                    )}
                     {showDepartment && task.departmentName && <Chip icon={Building2} tone="blue">{task.departmentName}</Chip>}
                     {task.subTaskCount > 0 && (
                         <span className="inline-flex items-center gap-1.5">
@@ -70,7 +76,7 @@ function DraftCard({ task, onOpen }: { task: Task; onOpen: () => void }) {
         <ListCard
             status={taskStatusConfig.Draft}
             title={task.title || 'Untitled task'}
-            subtitle={`${subs > 0 ? `${subs} subtask${subs === 1 ? '' : 's'} · ` : ''}Not published`}
+            subtitle={`${subs > 0 ? `${subs} subtask${subs === 1 ? '' : 's'} · ` : ''}${task.recurrence ? `${describeRecurrence(task.recurrence)} · ` : ''}Not published`}
             onOpen={onOpen}
             meta={task.departmentName ? <Chip icon={Building2} tone="blue">{task.departmentName}</Chip> : undefined}
             aside={<AsideValue value="Draft" caption={`saved ${timeAgo(task.updatedAt ?? task.createdAt)}`} valueClass="text-stone-500" />}

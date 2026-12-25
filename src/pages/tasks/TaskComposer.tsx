@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-    X, ClipboardCheck, ListTree, Plus, Trash2, Info, EyeOff, Check, Loader2, AlertCircle, MessageSquare, Send,
+    X, ClipboardCheck, ListTree, Plus, Trash2, Info, EyeOff, Check, Loader2, AlertCircle, MessageSquare, Send, Repeat,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Overlay } from '../../components/ui';
@@ -11,7 +11,9 @@ import { departmentMembersApi } from '../../api/departmentMembers';
 import { membersApi } from '../../api/members';
 import { tasksApi } from '../../api/tasks';
 import { getApiError } from '../../api/client';
-import type { SaveDraftRequest, Task, TaskPriority } from '../../types/api';
+import type { Recurrence, SaveDraftRequest, Task, TaskPriority } from '../../types/api';
+import { RecurrenceEditor } from '../../components/tasks/RecurrenceEditor';
+import { cleanRecurrence, defaultRecurrence, describeRecurrence, recurrenceProblem } from '../../components/tasks/recurrence';
 import { toLocalInput, fromLocalInput, formatDateTime } from '../../utils/dateTime';
 import { timeAgo } from '../../utils/timeAgo';
 import type { FeedbackSource } from './TaskFormModal';
@@ -76,6 +78,7 @@ export function TaskComposer({
             assigneeIds: s.assignees.map((a) => a.userId), reviewerId: s.reviewer?.userId ?? '',
         })) ?? [],
     );
+    const [recurrence, setRecurrence] = useState<Recurrence | null>(draft?.recurrence ? cleanRecurrence(draft.recurrence) : null);
     const relatedFeedbackId = draft?.relatedFeedbackId ?? fromFeedback?.id;
     const [save, setSave] = useState<SaveState>(draft?.updatedAt ? { kind: 'saved', at: draft.updatedAt } : { kind: 'idle' });
     const [publishing, setPublishing] = useState(false);
@@ -84,6 +87,9 @@ export function TaskComposer({
     const department = departmentIds.length === 1 ? departmentIds[0] : undefined;
     const multi = departmentIds.length > 1;
     const canDraft = !!title.trim() && !!department;
+    // Repeating needs one department and no feedback link (a feedback gets one task).
+    const canRepeat = !multi && !relatedFeedbackId;
+    const repeating = canRepeat && !!recurrence;
 
     // ── data for pickers ─────────────────────────────────────
     const { data: departments = [] } = useQuery({ queryKey: ['departments', tenantId], queryFn: () => departmentsApi.getAll(tenantId) });
@@ -115,10 +121,11 @@ export function TaskComposer({
             startAt: fromLocalInput(s.startAt), deadline: fromLocalInput(s.deadline),
             assigneeIds: s.assigneeIds, reviewerId: s.reviewerId || undefined,
         })) : [],
+        recurrence: repeating && !recurrenceProblem(recurrence!) ? cleanRecurrence(recurrence!) : null,
     });
     // What a save depends on (ids left out: receiving them must not trigger another save).
     const snapshot = JSON.stringify([kind, title, description, departmentIds, startAt, deadline, priority, assigneeIds, reviewerId,
-        subtasks.map((s) => [s.key, s.title, s.startAt, s.deadline, s.priority, s.assigneeIds, s.reviewerId])]);
+        subtasks.map((s) => [s.key, s.title, s.startAt, s.deadline, s.priority, s.assigneeIds, s.reviewerId]), repeating ? recurrence : null]);
     const [initialSnapshot] = useState(snapshot);
 
     const latest = useRef({ payload, draftId, snapshot });
@@ -179,6 +186,9 @@ export function TaskComposer({
         complex && subtasks.length === 0 && 'at least one subtask',
         complex && subtasks.some((s) => !s.title.trim()) && 'a title for every subtask',
         complex && subtasks.some((s) => !s.deadline) && 'a deadline for every subtask',
+        repeating && !complex && !startAt && 'a start time (each repeat starts then)',
+        repeating && complex && subtasks.some((s) => !s.startAt) && 'a start time for every subtask',
+        repeating && recurrenceProblem(recurrence!),
     ].filter(Boolean) as string[];
 
     const publish = async () => {
@@ -198,7 +208,8 @@ export function TaskComposer({
             const id = latest.current.draftId;
             if (!id) throw new Error('The draft is not saved yet.');
             await tasksApi.publish(tenantId, id);
-            toast.success(complex ? `Task and ${subtasks.length} subtasks published` : 'Task published');
+            toast.success(repeating ? `Repeating task published — ${describeRecurrence(recurrence!).toLowerCase()}`
+                : complex ? `Task and ${subtasks.length} subtasks published` : 'Task published');
             onPublished([id]);
         } catch (e) {
             toast.error(getApiError(e).detail ?? (e instanceof Error ? e.message : 'Could not publish'));
@@ -340,7 +351,7 @@ export function TaskComposer({
                                     <div>
                                         <label className={label}>Starts</label>
                                         <input type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} className={input} />
-                                        {!startAt && <p className="mt-1 text-xs text-gray-400">Empty = active when published</p>}
+                                        {!startAt && <p className={`mt-1 text-xs ${repeating ? 'text-amber-600' : 'text-gray-400'}`}>{repeating ? 'Needed: each repeat starts at this time' : 'Empty = active when published'}</p>}
                                     </div>
                                     <div>
                                         <label className={label}>Deadline <span className="text-red-500">*</span></label>
@@ -354,6 +365,30 @@ export function TaskComposer({
                                     <option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option>
                                 </select>
                             </div>
+
+                            {canRepeat && (
+                                <div className={`rounded-xl border px-3.5 py-3 ${repeating ? 'border-brand-200 bg-white' : 'border-gray-200'}`}>
+                                    <label className="flex cursor-pointer items-center justify-between gap-3">
+                                        <span className="flex items-center gap-2 text-sm font-medium text-gray-800">
+                                            <Repeat className={`h-4 w-4 ${repeating ? 'text-brand-600' : 'text-gray-400'}`} /> Repeat this task
+                                        </span>
+                                        <input type="checkbox" checked={repeating} className="peer sr-only"
+                                            onChange={(e) => setRecurrence(e.target.checked
+                                                ? (recurrence ?? defaultRecurrence(complex ? subtasks[0]?.startAt : startAt || deadline))
+                                                : null)} />
+                                        <span aria-hidden className="relative h-5 w-9 rounded-full bg-gray-200 transition after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-200" />
+                                    </label>
+                                    {repeating && (
+                                        <div className="mt-3 border-t border-gray-100 pt-3">
+                                            <RecurrenceEditor value={recurrence!} onChange={setRecurrence}
+                                                dayOfMonth={(complex ? subtasks[0]?.startAt : startAt) ? new Date((complex ? subtasks[0]!.startAt : startAt)).getDate() : undefined} />
+                                            <p className="mt-2 text-xs text-gray-500">
+                                                {complex ? 'Every repeat copies the subtasks with their people and times of day.' : 'Every repeat keeps these people and times of day.'} The dates above are the first one.
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             {complex ? (
                                 <p className="flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2.5 text-xs text-gray-600">
