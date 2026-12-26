@@ -22,6 +22,12 @@ export const tenantsApi = {
         return response.data;
     },
 
+    /** A free code made from the company's name. */
+    suggestCode: async (name: string): Promise<string> => {
+        const response = await api.get<{ code: string }>('/Tenants/suggest-code', { params: { name } });
+        return response.data.code;
+    },
+
     create: async (data: CreateTenantRequest): Promise<Tenant> => {
         const response = await api.post<Tenant>('/Tenants', data);
         return response.data;

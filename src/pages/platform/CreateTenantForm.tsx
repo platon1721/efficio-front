@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useForm, useWatch } from 'react-hook-form';
+import { Wand2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { modulesApi } from '../../api/security';
 import { tenantsApi } from '../../api/tenants';
@@ -14,8 +15,16 @@ export function CreateTenantForm({ onClose, onCreated }: { onClose: () => void; 
 }
 
 function Form({ modules, onClose, onCreated }: { modules: Module[]; onClose: () => void; onCreated: (tenantId: string) => void }) {
-    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<CreateTenantRequest>({
+    const { register, handleSubmit, setValue, control, formState: { errors, isSubmitting } } = useForm<CreateTenantRequest>({
         defaultValues: { modules: modules.map((m) => m.code) },
+    });
+
+    const name = useWatch({ control, name: 'name' })?.trim();
+
+    const suggest = useMutation({
+        mutationFn: () => tenantsApi.suggestCode(name),
+        onSuccess: (code) => setValue('code', code, { shouldValidate: true, shouldDirty: true }),
+        onError: (error) => toast.error(getApiError(error).detail ?? 'Could not generate a code'),
     });
 
     const onSubmit = async (data: CreateTenantRequest) => {
@@ -44,12 +53,27 @@ function Form({ modules, onClose, onCreated }: { modules: Module[]; onClose: () 
                     </div>
                     <div>
                         <label htmlFor="code" className="block text-sm font-medium text-gray-700">Code</label>
-                        <input
-                            id="code"
-                            placeholder="e.g. acme"
-                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
-                            {...register('code', { required: 'Code is required', maxLength: { value: 10, message: 'At most 10 characters' } })}
-                        />
+                        <div className="mt-1 flex gap-2">
+                            <input
+                                id="code"
+                                placeholder="e.g. acme"
+                                className="block w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm lowercase shadow-sm placeholder:normal-case focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                                {...register('code', {
+                                    required: 'Code is required',
+                                    maxLength: { value: 10, message: 'At most 10 characters' },
+                                })}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => suggest.mutate()}
+                                disabled={!name || suggest.isPending}
+                                title={name ? 'Make a code from the name' : 'Enter the name first'}
+                                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                            >
+                                <Wand2 className="h-4 w-4" />
+                                Generate
+                            </button>
+                        </div>
                         {errors.code && <p className="mt-1 text-xs text-red-600">{errors.code.message}</p>}
                     </div>
                 </div>
