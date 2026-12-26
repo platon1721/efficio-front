@@ -29,7 +29,7 @@ import { TaskTextDialog } from '../../components/tasks/TaskTextDialog';
 import { TaskFormModal, type TaskFormMode } from './TaskFormModal';
 import { formatDateTime } from '../../utils/dateTime';
 
-type Dialog = 'submit' | 'approve' | 'reject' | 'deadline' | 'askTime' | 'approveOther' | 'decline' | 'deleteScope' | 'repeat' | null;
+type Dialog = 'submit' | 'approve' | 'reject' | 'deadline' | 'askTime' | 'approveOther' | 'decline' | 'deleteScope' | 'cancelScope' | 'repeat' | null;
 
 /**
  * Task detail in the shared DetailModal. The buttons come from the server's
@@ -192,7 +192,9 @@ export function TaskDetailModal({
                         {t.canSubmit && <ActionButton icon={Send} label={t.reviewer ? 'Submit for review' : 'Mark as done'} tone="emerald" onClick={() => setDialog('submit')} />}
                         {t.canReview && <ActionButton icon={CheckCircle2} label="Approve" tone="violet" onClick={() => setDialog('approve')} />}
                         {t.canReview && <ActionButton icon={RotateCcw} label="Send back" tone="rose" onClick={() => setDialog('reject')} />}
-                        {t.canCancel && <ActionButton icon={Ban} label="Cancel task" tone="outline" onClick={() => confirm('Cancel this task? It can be restored later.') && run(() => tasksApi.cancel(tenantId, t.id), 'Task cancelled')} />}
+                        {t.canCancel && <ActionButton icon={Ban} label="Cancel task" tone="outline" onClick={() => (t.isRecurring
+                            ? setDialog('cancelScope')
+                            : confirm('Cancel this task? It can be restored later.') && run(() => tasksApi.cancel(tenantId, t.id), 'Task cancelled'))} />}
                         {/* When overdue, both live in the banner above. */}
                         {t.canRequestExtension && !t.isOverdue && <ActionButton icon={CalendarClock} label="Request more time" tone="outline" onClick={() => setDialog('askTime')} />}
                         {t.canChangeDeadline && !t.isOverdue && !t.pendingExtension && <ActionButton icon={CalendarPlus} label="Change deadline" tone="outline" onClick={() => setDialog('deadline')} />}
@@ -292,7 +294,24 @@ export function TaskDetailModal({
                     title={t.parentTaskId ? 'Delete subtask' : 'Delete repeating task'}
                     action="Delete"
                     danger
+                    followingText={t.parentTaskId
+                        ? 'The subtask is removed from later repeats too. Completed and overdue ones stay as they are.'
+                        : 'Later repeats are deleted too and no new ones are created. Completed ones stay.'}
                     onConfirm={(scope) => void remove(t, scope)}
+                    onClose={() => setDialog(null)}
+                />
+            )}
+            {t && dialog === 'cancelScope' && (
+                <RepeatScopeDialog
+                    title={t.parentTaskId ? 'Cancel subtask' : 'Cancel repeating task'}
+                    action="Cancel task"
+                    danger
+                    busy={act.isPending}
+                    followingText={t.parentTaskId
+                        ? 'Later repeats no longer get this subtask. Completed and overdue ones stay as they are.'
+                        : 'Later repeats are cancelled too and no new ones are created. Each can still be restored.'}
+                    onConfirm={(scope) => run(() => tasksApi.cancel(tenantId, t.id, scope),
+                        scope === 'following' ? 'This and later repeats cancelled' : 'Task cancelled')}
                     onClose={() => setDialog(null)}
                 />
             )}

@@ -54,8 +54,9 @@ export const tasksApi = {
         return data;
     },
 
-    cancel: async (tenantId: string, id: string): Promise<Task> => {
-        const { data } = await api.post<Task>(`${base(tenantId)}/${id}/cancel`);
+    /** With scope "following" later repeats are cancelled too and the series ends here. */
+    cancel: async (tenantId: string, id: string, scope?: RepeatScope): Promise<Task> => {
+        const { data } = await api.post<Task>(`${base(tenantId)}/${id}/cancel`, undefined, { params: { scope } });
         return data;
     },
 

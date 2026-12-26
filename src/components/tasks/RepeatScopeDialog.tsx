@@ -7,19 +7,21 @@ import type { RepeatScope } from '../../types/api';
  * Asks how far a change to a repeating task reaches: only this repeat, or this
  * and every later one. Completed and overdue repeats never change.
  */
-export function RepeatScopeDialog({ title, action, danger, busy, onConfirm, onClose }: {
+export function RepeatScopeDialog({ title, action, danger, busy, followingText, onConfirm, onClose }: {
     title: string;
     /** The verb on the button, e.g. "Save" or "Delete". */
     action: string;
     danger?: boolean;
     busy?: boolean;
+    /** What "this and following" does here, when it differs from a plain change. */
+    followingText?: string;
     onConfirm: (scope: RepeatScope) => void;
     onClose: () => void;
 }) {
     const [scope, setScope] = useState<RepeatScope>('this');
     const options: { key: RepeatScope; label: string; text: string }[] = [
         { key: 'this', label: 'This task only', text: 'Other repeats stay as they are.' },
-        { key: 'following', label: 'This and following tasks', text: 'Later repeats change too. Completed and overdue ones stay as they are.' },
+        { key: 'following', label: 'This and following tasks', text: followingText ?? 'Later repeats change too. Completed and overdue ones stay as they are.' },
     ];
     return (
         <Overlay onDismiss={onClose} layer="z-[70]">
