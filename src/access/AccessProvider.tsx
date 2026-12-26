@@ -120,7 +120,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         activeContext.type === 'department' ? activeContext.departmentId : null;
 
     const { data: permData, isLoading: permissionsLoading } = useQuery({
-        queryKey: ['my-permissions', departmentId],
+        queryKey: ['my-permissions', user?.id, departmentId],
         queryFn: () => myApi.getPermissions(departmentId!),
         enabled: !!departmentId,
         staleTime: 5 * 60 * 1000,

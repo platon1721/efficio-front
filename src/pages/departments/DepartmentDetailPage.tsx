@@ -9,12 +9,15 @@ import { departmentsApi, departmentTypesApi, departmentLinksApi } from '../../ap
 import { getApiError } from '../../api/client';
 import { Breadcrumb, DetailHeader, StatCard, SectionCard } from '../../components/detail';
 import type { CreateDepartmentRequest } from '../../types/api';
+import { Permissions } from '../../access/permissions';
+import { usePermissions } from '../../access/usePermissions';
 
 export function DepartmentDetailPage() {
     const { tenantId, departmentId } = useParams<{ tenantId: string; departmentId: string }>();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [showCreate, setShowCreate] = useState(false);
+    const { can } = usePermissions(departmentId);
 
     const { data: tenant } = useQuery({
         queryKey: ['tenant', tenantId],
@@ -69,7 +72,7 @@ export function DepartmentDetailPage() {
                 initials={department.name.slice(0, 2).toUpperCase()}
                 title={department.name}
                 subtitle={department.departmentTypeName ?? undefined}
-                actions={
+                actions={can(Permissions.departments.delete) && tenant && department.id !== tenant.rootDepartmentId && (
                     <button
                         onClick={() => {
                             if (confirm(`Delete department "${department.name}"?`)) deleteMutation.mutate();
@@ -79,7 +82,7 @@ export function DepartmentDetailPage() {
                         <Trash2 className="h-4 w-4" />
                         Delete
                     </button>
-                }
+                )}
             />
 
             {department.description && (
@@ -95,13 +98,15 @@ export function DepartmentDetailPage() {
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-medium text-gray-900">Sub-departments</h2>
-                    <button
-                        onClick={() => setShowCreate(true)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
-                    >
-                        <Plus className="h-4 w-4" />
-                        Add sub-department
-                    </button>
+                    {can(Permissions.departments.create) && (
+                        <button
+                            onClick={() => setShowCreate(true)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
+                        >
+                            <Plus className="h-4 w-4" />
+                            Add sub-department
+                        </button>
+                    )}
                 </div>
 
                 {showCreate && types && (

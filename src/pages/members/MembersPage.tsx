@@ -6,6 +6,8 @@ import { tenantsApi } from '../../api/tenants';
 import { membersApi } from '../../api/members';
 import { Breadcrumb } from '../../components/detail';
 import { InviteUserModal } from './InviteUserModal';
+import { Permissions } from '../../access/permissions';
+import { usePermissions } from '../../access/usePermissions';
 
 export function MembersPage() {
     const { tenantId } = useParams<{ tenantId: string }>();
@@ -17,6 +19,8 @@ export function MembersPage() {
         queryFn: () => tenantsApi.getById(tenantId!),
         enabled: !!tenantId,
     });
+
+    const { can } = usePermissions(tenant?.rootDepartmentId);
 
     const { data: members, isLoading } = useQuery({
         queryKey: ['members', tenantId],
@@ -39,13 +43,15 @@ export function MembersPage() {
                     <h1 className="text-2xl font-bold text-gray-900">Members</h1>
                     <p className="text-sm text-gray-500">People who belong to this tenant and their roles</p>
                 </div>
-                <button
-                    onClick={() => setShowInvite(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
-                >
-                    <UserPlus className="h-4 w-4" />
-                    Invite user
-                </button>
+                {can(Permissions.members.invite) && (
+                    <button
+                        onClick={() => setShowInvite(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
+                    >
+                        <UserPlus className="h-4 w-4" />
+                        Invite user
+                    </button>
+                )}
             </div>
 
             {isLoading ? (

@@ -7,11 +7,22 @@ import { toast } from 'sonner';
 import { departmentTypesApi } from '../../api/departments';
 import { getApiError } from '../../api/client';
 import type { CreateDepartmentTypeRequest } from '../../types/api';
+import { tenantsApi } from '../../api/tenants';
+import { Permissions } from '../../access/permissions';
+import { usePermissions } from '../../access/usePermissions';
 
 export function DepartmentTypesPage() {
     const { tenantId } = useParams<{ tenantId: string }>();
     const [showCreate, setShowCreate] = useState(false);
     const queryClient = useQueryClient();
+
+    // Types are shared by the whole company, so the right is checked at its root.
+    const { data: tenant } = useQuery({
+        queryKey: ['tenant', tenantId],
+        queryFn: () => tenantsApi.getById(tenantId!),
+        enabled: !!tenantId,
+    });
+    const canManage = usePermissions(tenant?.rootDepartmentId).can(Permissions.departments.manageTypes);
 
     const { data: types, isLoading } = useQuery({
         queryKey: ['department-types', tenantId],
@@ -35,13 +46,15 @@ export function DepartmentTypesPage() {
                     <h1 className="text-2xl font-bold text-gray-900">Department Types</h1>
                     <p className="text-sm text-gray-500">Define types before creating departments</p>
                 </div>
-                <button
-                    onClick={() => setShowCreate(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
-                >
-                    <Plus className="h-4 w-4" />
-                    Add Type
-                </button>
+                {canManage && (
+                    <button
+                        onClick={() => setShowCreate(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
+                    >
+                        <Plus className="h-4 w-4" />
+                        Add Type
+                    </button>
+                )}
             </div>
 
             {showCreate && (
@@ -73,12 +86,14 @@ export function DepartmentTypesPage() {
                                 <td className="px-5 py-3 text-sm font-medium text-gray-900">{type.name}</td>
                                 <td className="px-5 py-3 text-sm text-gray-500">{type.description ?? '—'}</td>
                                 <td className="px-5 py-3 text-right">
-                                    <button
-                                        onClick={() => { if (confirm(`Delete type "${type.name}"?`)) deleteMutation.mutate(type.id); }}
-                                        className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </button>
+                                    {canManage && (
+                                        <button
+                                            onClick={() => { if (confirm(`Delete type "${type.name}"?`)) deleteMutation.mutate(type.id); }}
+                                            className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
+                                    )}
                                 </td>
                             </tr>
                         ))}

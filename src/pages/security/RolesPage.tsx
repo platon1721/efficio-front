@@ -9,13 +9,17 @@ import { departmentsApi } from '../../api/departments';
 import { rolesApi, permissionsApi } from '../../api/security';
 import { getApiError } from '../../api/client';
 import { Breadcrumb } from '../../components/detail';
-import type { CreateRoleRequest, Permission, RoleWithPermissions } from '../../types/api';
+import type { CreateRoleRequest, Permission } from '../../types/api';
+import { Permissions } from '../../access/permissions';
+import { usePermissions } from '../../access/usePermissions';
 
 export function RolesPage() {
     const { tenantId, departmentId } = useParams<{ tenantId: string; departmentId: string }>();
     const [showCreate, setShowCreate] = useState(false);
     const [expandedRole, setExpandedRole] = useState<string | null>(null);
     const queryClient = useQueryClient();
+    const { can } = usePermissions(departmentId);
+    const canManage = can(Permissions.roles.manage);
 
     const { data: tenant } = useQuery({
         queryKey: ['tenant', tenantId],
@@ -63,13 +67,15 @@ export function RolesPage() {
                         Roles for {department?.name ?? 'this department'} and their permissions
                     </p>
                 </div>
-                <button
-                    onClick={() => setShowCreate(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
-                >
-                    <Plus className="h-4 w-4" />
-                    Add Role
-                </button>
+                {canManage && (
+                    <button
+                        onClick={() => setShowCreate(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110"
+                    >
+                        <Plus className="h-4 w-4" />
+                        Add Role
+                    </button>
+                )}
             </div>
 
             {showCreate && (
@@ -113,7 +119,7 @@ export function RolesPage() {
                     </span>
                                     )}
                                 </button>
-                                {!role.fullAccess && (
+                                {canManage && !role.fullAccess && (
                                     <button
                                         onClick={() => { if (confirm(`Delete role "${role.name}"?`)) deleteMutation.mutate(role.id); }}
                                         className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
@@ -128,7 +134,9 @@ export function RolesPage() {
                                     tenantId={tenantId!}
                                     departmentId={departmentId!}
                                     roleId={role.id}
-                                    readOnly={role.fullAccess}
+                                    fullAccess={role.fullAccess}
+                                    canManage={canManage}
+                                    canGive={can}
                                 />
                             )}
                         </div>
@@ -209,13 +217,25 @@ function CreateRoleForm({
 
 // ─── Role permissions (expand panel) ─────────────────────────────────
 
+/** Section titles, by the first part of the permission key. */
+const sectionNames: Record<string, string> = {
+    members: 'Company members',
+    departments: 'Departments',
+    roles: 'Roles',
+    tasks: 'Tasks',
+    feedback: 'Feedback',
+};
+
 function RolePermissions({
-                             tenantId, departmentId, roleId, readOnly,
+                             tenantId, departmentId, roleId, fullAccess, canManage, canGive,
                          }: {
     tenantId: string;
     departmentId: string;
     roleId: string;
-    readOnly: boolean;
+    fullAccess: boolean;
+    canManage: boolean;
+    /** You can only give a permission you have yourself. */
+    canGive: (key: string) => boolean;
 }) {
     const queryClient = useQueryClient();
 
@@ -223,45 +243,31 @@ function RolePermissions({
     const { data: role } = useQuery({
         queryKey: ['role', roleId],
         queryFn: () => rolesApi.getById(tenantId, departmentId, roleId),
+        enabled: !fullAccess,
     });
 
-    // All available permissions (to choose from), grouped by module.
-    const { data: allPermissions } = useQuery({
-        queryKey: ['permissions'],
-        queryFn: permissionsApi.getAll,
+    // All available permissions to choose from.
+    const { data: allPermissions = [] } = useQuery({
+        queryKey: ['permissions', 'active'],
+        queryFn: permissionsApi.getActive,
+        enabled: !fullAccess,
     });
 
-    const assignedIds = new Set((role as RoleWithPermissions | undefined)?.permissions.map((p) => p.id));
-
-    const assign = useMutation({
-        mutationFn: (permissionId: string) =>
-            rolesApi.assignPermission(tenantId, departmentId, roleId, permissionId),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['role', roleId] }),
+    const change = useMutation({
+        mutationFn: async ({ permissionId, give }: { permissionId: string; give: boolean }) => {
+            if (give) await rolesApi.assignPermission(tenantId, departmentId, roleId, permissionId);
+            else await rolesApi.removePermission(tenantId, departmentId, roleId, permissionId);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['role', roleId] });
+            // It may have been the user's own role.
+            queryClient.invalidateQueries({ queryKey: ['my-permissions'] });
+            queryClient.invalidateQueries({ queryKey: ['my-context'] });
+        },
         onError: (error) => toast.error(getApiError(error).detail ?? 'Failed'),
     });
 
-    const remove = useMutation({
-        mutationFn: (permissionId: string) =>
-            rolesApi.removePermission(tenantId, departmentId, roleId, permissionId),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['role', roleId] }),
-        onError: (error) => toast.error(getApiError(error).detail ?? 'Failed'),
-    });
-
-    const toggle = (permissionId: string, currentlyAssigned: boolean) => {
-        if (readOnly) return;
-        if (currentlyAssigned) remove.mutate(permissionId);
-        else assign.mutate(permissionId);
-    };
-
-    // Group permissions by module name.
-    const grouped = new Map<string, Permission[]>();
-    (allPermissions ?? []).forEach((p) => {
-        const key = p.moduleName ?? 'Other';
-        if (!grouped.has(key)) grouped.set(key, []);
-        grouped.get(key)!.push(p);
-    });
-
-    if (readOnly) {
+    if (fullAccess) {
         return (
             <div className="border-t border-gray-100 p-4 text-sm text-gray-500">
                 This role has full access to every permission and can't be edited.
@@ -269,37 +275,44 @@ function RolePermissions({
         );
     }
 
+    const assignedIds = new Set(role?.permissions.map((p) => p.id));
+
+    const sections = new Map<string, Permission[]>();
+    [...allPermissions].sort((a, b) => a.key.localeCompare(b.key)).forEach((p) => {
+        const section = p.key.split('.')[0];
+        sections.set(section, [...(sections.get(section) ?? []), p]);
+    });
+
     return (
         <div className="space-y-4 border-t border-gray-100 p-4">
-            {grouped.size === 0 ? (
-                <p className="text-sm text-gray-500">No permissions defined yet.</p>
-            ) : (
-                [...grouped.entries()].map(([moduleName, perms]) => (
-                    <div key={moduleName}>
-                        <h4 className="mb-1.5 text-xs font-semibold uppercase text-gray-400">{moduleName}</h4>
-                        <div className="space-y-1">
-                            {perms.map((perm) => {
-                                const isAssigned = assignedIds.has(perm.id);
-                                return (
-                                    <label
-                                        key={perm.id}
-                                        className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-gray-50"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            className="rounded border-gray-300"
-                                            checked={isAssigned}
-                                            onChange={() => toggle(perm.id, isAssigned)}
-                                        />
-                                        <span className="font-mono text-xs text-gray-600">{perm.key}</span>
-                                        {perm.name && <span className="text-gray-500">— {perm.name}</span>}
-                                    </label>
-                                );
-                            })}
-                        </div>
+            {[...sections].map(([section, perms]) => (
+                <div key={section}>
+                    <h4 className="mb-1.5 text-xs font-semibold uppercase text-gray-400">{sectionNames[section] ?? section}</h4>
+                    <div className="space-y-1">
+                        {perms.map((perm) => {
+                            const isAssigned = assignedIds.has(perm.id);
+                            const disabled = !canManage || !role || change.isPending || (!isAssigned && !canGive(perm.key));
+                            return (
+                                <label
+                                    key={perm.id}
+                                    title={canManage && !canGive(perm.key) ? "You don't have this permission yourself" : undefined}
+                                    className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${disabled ? 'cursor-default' : 'cursor-pointer hover:bg-gray-50'}`}
+                                >
+                                    <input
+                                        type="checkbox"
+                                        className="rounded border-gray-300"
+                                        checked={isAssigned}
+                                        disabled={disabled}
+                                        onChange={() => change.mutate({ permissionId: perm.id, give: !isAssigned })}
+                                    />
+                                    <span className="text-gray-700">{perm.name ?? perm.key}</span>
+                                    <span className="font-mono text-xs text-gray-400">{perm.key}</span>
+                                </label>
+                            );
+                        })}
                     </div>
-                ))
-            )}
+                </div>
+            ))}
         </div>
     );
 }

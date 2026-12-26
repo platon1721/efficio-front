@@ -17,6 +17,7 @@ import { PageHeader, PrimaryButton, StatTiles, UnderlineTabs, EmptyState, CardLi
 import { TaskToolbar } from '../../components/tasks/TaskToolbar';
 import { TaskComposer } from './TaskComposer';
 import { TaskDetailModal } from './TaskDetailModal';
+import { Permissions, canAnywhere } from '../../access/permissions';
 
 const SCOPES: TaskScope[] = ['all', 'mine', 'review', 'pool', 'created', 'drafts'];
 
@@ -37,6 +38,7 @@ export function TasksPage() {
 
     const tenant = activeTenant ?? context?.tenants.find((t) => t.workDepartments.length > 0) ?? null;
     const tenantId = tenant?.tenantId;
+    const canCreate = canAnywhere(tenant, Permissions.tasks.create);
 
     const { data: tasks = [], isLoading } = useQuery({
         queryKey: ['tasks', tenantId],
@@ -107,7 +109,7 @@ export function TasksPage() {
                 tone="emerald"
                 title="Tasks"
                 subtitle={`${tenant?.name ?? ''}${isAllContexts ? ' · all departments' : activeDepartment ? ` · ${activeDepartment.name}` : ''}`}
-                action={<PrimaryButton icon={Plus} onClick={() => setComposer({})}>Add task</PrimaryButton>}
+                action={canCreate && <PrimaryButton icon={Plus} onClick={() => setComposer({})}>Add task</PrimaryButton>}
             />
 
             <StatTiles items={taskFocusTiles(inDepartment, user?.id, (sc, st) => { setScope(sc); setState(st); })} />
@@ -128,7 +130,7 @@ export function TasksPage() {
                 empty={
                     <EmptyState
                         icon={ListTodo}
-                        text={tasks.length === 0 ? 'No tasks yet. Add the first one to get the team going.' : 'No tasks match these filters.'}
+                        text={tasks.length === 0 ? canCreate ? 'No tasks yet. Add the first one to get the team going.' : 'No tasks yet.' : 'No tasks match these filters.'}
                         actionLabel={tasks.length > 0 && filtered ? 'Clear filters' : undefined}
                         onAction={resetFilters}
                     />
@@ -139,7 +141,7 @@ export function TasksPage() {
                 ))}
             </CardList>
 
-            {composer && (
+            {composer && canCreate && (
                 <TaskComposer
                     key={composer.draft?.id ?? 'new'}
                     tenantId={tenantId}

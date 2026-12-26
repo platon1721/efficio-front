@@ -3,7 +3,6 @@ import type {
     Module,
     CreateModuleRequest,
     Permission,
-    CreatePermissionRequest,
     Role,
     RoleWithPermissions,
     CreateRoleRequest,
@@ -45,15 +44,6 @@ export const permissionsApi = {
     getByModule: async (moduleId: string): Promise<Permission[]> => {
         const { data } = await api.get<Permission[]>(`/permissions/by-module/${moduleId}`);
         return data;
-    },
-
-    create: async (request: CreatePermissionRequest): Promise<Permission> => {
-        const { data } = await api.post<Permission>('/permissions', request);
-        return data;
-    },
-
-    delete: async (id: string): Promise<void> => {
-        await api.delete(`/permissions/${id}`);
     },
 };
 

@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { departmentMembersApi } from '../../api/departmentMembers';
 import { getApiError } from '../../api/client';
 import { AddDepartmentMemberModal } from './AddDepartmentMemberModal';
+import { Permissions } from '../../access/permissions';
+import { usePermissions } from '../../access/usePermissions';
 
 /**
  * Members section for a department detail page: who holds a role here,
@@ -19,6 +21,8 @@ export function DepartmentMembersSection({
 }) {
     const [showAdd, setShowAdd] = useState(false);
     const queryClient = useQueryClient();
+    const { can } = usePermissions(departmentId);
+    const canAssign = can(Permissions.departments.assignPeople);
 
     const { data: members, isLoading } = useQuery({
         queryKey: ['department-members', departmentId],
@@ -43,13 +47,15 @@ export function DepartmentMembersSection({
                     <Users className="h-4 w-4 text-gray-400" />
                     Members
                 </h3>
-                <button
-                    onClick={() => setShowAdd(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-2.5 py-1.5 text-xs font-medium text-white hover:brightness-110"
-                >
-                    <UserPlus className="h-3.5 w-3.5" />
-                    Add member
-                </button>
+                {canAssign && (
+                    <button
+                        onClick={() => setShowAdd(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-2.5 py-1.5 text-xs font-medium text-white hover:brightness-110"
+                    >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        Add member
+                    </button>
+                )}
             </div>
 
             {isLoading ? (
@@ -70,12 +76,14 @@ export function DepartmentMembersSection({
                                 <span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
                   {m.roleName}
                 </span>
-                                <button
-                                    onClick={() => { if (confirm(`Remove ${m.email} from this department?`)) remove.mutate(m.userId); }}
-                                    className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </button>
+                                {canAssign && (
+                                    <button
+                                        onClick={() => { if (confirm(`Remove ${m.email} from this department?`)) remove.mutate(m.userId); }}
+                                        className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </button>
+                                )}
                             </div>
                         );
                     })}

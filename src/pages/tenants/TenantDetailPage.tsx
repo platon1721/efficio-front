@@ -6,10 +6,12 @@ import { tenantsApi } from '../../api/tenants';
 import { departmentsApi, departmentTypesApi } from '../../api/departments';
 import { getApiError } from '../../api/client';
 import { Breadcrumb, DetailHeader, StatCard, SectionCard } from '../../components/detail';
+import { useAccess } from '../../access/AccessProvider';
 
 export function TenantDetailPage() {
     const { tenantId } = useParams<{ tenantId: string }>();
     const navigate = useNavigate();
+    const { isPlatformAdmin } = useAccess();
 
     const { data: tenant, isLoading } = useQuery({
         queryKey: ['tenant', tenantId],
@@ -55,7 +57,7 @@ export function TenantDetailPage() {
                 title={tenant.name}
                 subtitle={`${tenant.code} · ${tenant.defaultLocale}`}
                 badge={{ label: tenant.status, tone: tenant.status === 'Active' ? 'success' : 'neutral' }}
-                actions={
+                actions={isPlatformAdmin && (
                     <button
                         onClick={() => {
                             if (confirm(`Delete tenant "${tenant.name}"? This cannot be undone.`)) {
@@ -67,7 +69,7 @@ export function TenantDetailPage() {
                         <Trash2 className="h-4 w-4" />
                         Delete
                     </button>
-                }
+                )}
             />
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

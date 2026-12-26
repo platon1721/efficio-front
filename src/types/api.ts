@@ -155,13 +155,6 @@ export interface Permission {
     isActive: boolean;
 }
 
-export interface CreatePermissionRequest {
-    moduleId: string;
-    key: string;
-    name?: string;
-    isActive: boolean;
-}
-
 export interface Role {
     id: string;
     tenantRootDepartmentId: string;
@@ -210,6 +203,8 @@ export interface MyWorkDepartment {
     name: string;
     departmentTypeName?: string;
     roleName: string;
+    /** What the user may do here (see access/permissions.ts). */
+    permissions: string[];
 }
 
 export interface MyManagedSubtree {
@@ -364,6 +359,8 @@ export interface Feedback {
     linkedTaskId?: string;
     linkedTaskTitle?: string;
     linkedTaskStatus?: TaskStatus;
+    /** The user may close and delete it. */
+    canManage: boolean;
 }
 
 export interface CreateFeedbackRequest {

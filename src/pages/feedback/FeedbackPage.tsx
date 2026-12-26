@@ -13,9 +13,11 @@ import {
 import { PageHeader, PrimaryButton, HeaderHint, UnderlineTabs, EmptyState, CardList } from '../../components/ui';
 import { CreateFeedbackModal } from './CreateFeedbackModal';
 import { FeedbackDetailModal } from './FeedbackDetailModal';
+import { Permissions } from '../../access/permissions';
 
 export function FeedbackPage() {
-    const { context, activeTenant, activeDepartment, isAllContexts } = useAccess();
+    const { context, activeTenant, activeDepartment, isAllContexts, hasPermission } = useAccess();
+    const canCreate = !!activeDepartment && hasPermission(Permissions.feedback.create);
     const [showCreate, setShowCreate] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
     const [filter, setFilter] = useState<FeedbackFilter>('all');
@@ -85,7 +87,7 @@ export function FeedbackPage() {
                 title="Feedback"
                 subtitle={`${tenant?.name ?? ''}${isAllContexts ? ' · all departments' : activeDepartment ? ` · ${activeDepartment.name}` : ''}`}
                 action={activeDepartment
-                    ? <PrimaryButton icon={Plus} onClick={() => setShowCreate(true)}>Add feedback</PrimaryButton>
+                    ? canCreate && <PrimaryButton icon={Plus} onClick={() => setShowCreate(true)}>Add feedback</PrimaryButton>
                     : <HeaderHint icon={Building2}>Select a department in the context switcher to add feedback</HeaderHint>}
             />
 
@@ -104,7 +106,7 @@ export function FeedbackPage() {
                 empty={
                     <EmptyState
                         icon={MessageSquare}
-                        text={items.length === 0 ? 'No feedback yet. Add the first one.' : 'No feedback matches these filters.'}
+                        text={items.length === 0 ? canCreate ? 'No feedback yet. Add the first one.' : 'No feedback yet.' : 'No feedback matches these filters.'}
                         actionLabel={items.length > 0 && filtered ? 'Clear filters' : undefined}
                         onAction={resetFilters}
                     />
@@ -113,7 +115,7 @@ export function FeedbackPage() {
                 {visible.map((f) => <FeedbackCard key={f.id} feedback={f} timeAgo={timeAgo} onOpen={() => setOpenId(f.id)} />)}
             </CardList>
 
-            {showCreate && activeDepartment && (
+            {showCreate && activeDepartment && canCreate && (
                 <CreateFeedbackModal
                     tenantId={tenantId}
                     authorDepartmentId={activeDepartment.departmentId}

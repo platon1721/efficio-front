@@ -13,6 +13,8 @@ import {
     Discussion,
 } from '../../components/ui';
 import { TaskComposer } from '../tasks/TaskComposer';
+import { useAccess } from '../../access/AccessProvider';
+import { Permissions, canAnywhere } from '../../access/permissions';
 
 const taskStatusLabel: Record<string, string> = {
     Draft: 'draft, not published yet', Open: 'open', WaitingForReview: 'in review', Rejected: 'sent back', Completed: 'done', Cancelled: 'cancelled',
@@ -40,6 +42,8 @@ export function FeedbackDetailModal({
     const { user } = useAuth();
     const navigate = useNavigate();
     const [creatingTask, setCreatingTask] = useState(false);
+    const { context } = useAccess();
+    const canCreateTask = canAnywhere(context?.tenants.find((t) => t.tenantId === tenantId), Permissions.tasks.create);
 
     // Fetching by id marks it Reviewed on the server.
     const { data: f, isLoading, isSuccess } = useQuery({
@@ -111,7 +115,7 @@ export function FeedbackDetailModal({
             title={f?.title ?? 'Feedback'}
             actions={
                 <>
-                    {f && (
+                    {f?.canManage && (
                         <IconButton
                             title="Delete"
                             danger
@@ -159,12 +163,14 @@ export function FeedbackDetailModal({
                         </Link>
                     )}
 
-                    {f.status !== 'Closed' && (
+                    {f.status !== 'Closed' && (f.canManage || (canCreateTask && !f.linkedTaskId)) && (
                         <div className="flex flex-wrap gap-2">
-                            {!f.linkedTaskId && (
+                            {canCreateTask && !f.linkedTaskId && (
                                 <ActionButton icon={ListPlus} label="Create task" tone="emerald" onClick={() => setCreatingTask(true)} />
                             )}
-                            <ActionButton icon={Lock} label="Close feedback" tone={f.linkedTaskId ? 'dark' : 'outline'} disabled={close.isPending} onClick={() => close.mutate()} />
+                            {f.canManage && (
+                                <ActionButton icon={Lock} label="Close feedback" tone={f.linkedTaskId ? 'dark' : 'outline'} disabled={close.isPending} onClick={() => close.mutate()} />
+                            )}
                         </div>
                     )}
 

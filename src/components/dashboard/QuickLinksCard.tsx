@@ -9,9 +9,9 @@ interface QuickLink {
 }
 
 /** Shortcuts to the things people start most often. */
-export function QuickLinksCard({ tenantId, canAddFeedback, className }: { tenantId?: string; canAddFeedback: boolean; className?: string }) {
+export function QuickLinksCard({ tenantId, canAddTask, canAddFeedback, className }: { tenantId?: string; canAddTask: boolean; canAddFeedback: boolean; className?: string }) {
     const links: QuickLink[] = [
-        { icon: ListPlus, label: 'Add task', to: '/tasks?new=1' },
+        ...(canAddTask ? [{ icon: ListPlus, label: 'Add task', to: '/tasks?new=1' }] : []),
         ...(canAddFeedback ? [{ icon: MessageSquarePlus, label: 'Add feedback', to: '/feedback?new=1' }] : []),
         ...(tenantId ? [
             { icon: Users, label: 'Members', to: `/tenants/${tenantId}/members` },

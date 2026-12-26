@@ -11,6 +11,7 @@ import { MyTasksCard } from '../../components/dashboard/MyTasksCard';
 import { ReviewCard } from '../../components/dashboard/ReviewCard';
 import { RecentFeedbackCard } from '../../components/dashboard/RecentFeedbackCard';
 import { QuickLinksCard } from '../../components/dashboard/QuickLinksCard';
+import { Permissions, canAnywhere } from '../../access/permissions';
 
 function greeting(now = new Date()): string {
     const h = now.getHours();
@@ -22,7 +23,7 @@ function greeting(now = new Date()): string {
  * (Tasks, Feedback); Schedule, Announcements and Documents join when built.
  */
 export function DashboardPage() {
-    const { context, activeTenant, activeDepartment, isAllContexts } = useAccess();
+    const { context, activeTenant, activeDepartment, isAllContexts, hasPermission } = useAccess();
     const { user } = useAuth();
     const navigate = useNavigate();
 
@@ -56,7 +57,11 @@ export function DashboardPage() {
 
                     <div className="grid gap-4 lg:grid-cols-3">
                         <MyTasksCard tasks={tasks} userId={user?.id} loading={tasksLoading} className="lg:col-span-2" />
-                        <QuickLinksCard tenantId={tenantId} canAddFeedback={!!activeDepartment} />
+                        <QuickLinksCard
+                            tenantId={tenantId}
+                            canAddTask={canAnywhere(tenant, Permissions.tasks.create)}
+                            canAddFeedback={!!activeDepartment && hasPermission(Permissions.feedback.create)}
+                        />
                         <RecentFeedbackCard items={feedback} loading={feedbackLoading} className="lg:col-span-2" />
                         <ReviewCard tasks={tasks} userId={user?.id} loading={tasksLoading} />
                     </div>
