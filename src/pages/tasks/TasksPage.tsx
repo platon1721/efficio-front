@@ -18,11 +18,13 @@ import { TaskToolbar } from '../../components/tasks/TaskToolbar';
 import { TaskComposer } from './TaskComposer';
 import { TaskDetailModal } from './TaskDetailModal';
 import { Permissions, canAnywhere } from '../../access/permissions';
+import { Modules, hasModule } from '../../access/modules';
+import { useWorkTenant } from '../../access/useWorkTenant';
 
 const SCOPES: TaskScope[] = ['all', 'mine', 'review', 'pool', 'created', 'drafts'];
 
 export function TasksPage() {
-    const { context, activeTenant, activeDepartment, isAllContexts } = useAccess();
+    const { activeDepartment, isAllContexts } = useAccess();
     const { user } = useAuth();
     const queryClient = useQueryClient();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -36,14 +38,15 @@ export function TasksPage() {
     const [composer, setComposer] = useState<{ draft?: Task } | null>(null);
     const [openId, setOpenId] = useState<string | null>(null);
 
-    const tenant = activeTenant ?? context?.tenants.find((t) => t.workDepartments.length > 0) ?? null;
+    const tenant = useWorkTenant(Modules.tasks);
     const tenantId = tenant?.tenantId;
+    const enabled = hasModule(tenant, Modules.tasks);
     const canCreate = canAnywhere(tenant, Permissions.tasks.create);
 
     const { data: tasks = [], isLoading } = useQuery({
         queryKey: ['tasks', tenantId],
         queryFn: () => tasksApi.getByTenant(tenantId!),
-        enabled: !!tenantId,
+        enabled: !!tenantId && enabled,
     });
 
     // Links from notifications and the dashboard:
@@ -84,6 +87,9 @@ export function TasksPage() {
 
     if (!tenantId) {
         return <EmptyState icon={ListTodo} text="Tasks appear once you belong to a department." />;
+    }
+    if (!enabled) {
+        return <EmptyState icon={ListTodo} text={`${tenant?.name} doesn't use the Tasks module.`} />;
     }
 
     const inDepartment = tasks.filter((t) => department === 'all' || t.departmentId === department);

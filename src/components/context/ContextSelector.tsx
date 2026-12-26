@@ -115,7 +115,7 @@ export function ContextSelector() {
 
                         {/* Tenants → departments */}
                         <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                            Tenants
+                            Companies
                         </p>
                         {filteredTenants.map((tenant) => {
                             const expanded = q ? true : expandedTenant === tenant.tenantId;
@@ -182,7 +182,7 @@ export function ContextSelector() {
                         className="flex w-full items-center gap-2 border-t border-gray-100 px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
                     >
                         <Settings className="h-4 w-4" />
-                        Manage contexts
+                        Manage companies
                     </button>
                 </div>
             )}

@@ -32,7 +32,7 @@ export function MembersPage() {
         <div className="space-y-6">
             <Breadcrumb
                 items={[
-                    { label: 'Tenants', to: '/tenants' },
+                    { label: 'Companies', to: '/tenants' },
                     { label: tenant?.name ?? '...', to: `/tenants/${tenantId}` },
                     { label: 'Members' },
                 ]}
@@ -41,7 +41,7 @@ export function MembersPage() {
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Members</h1>
-                    <p className="text-sm text-gray-500">People who belong to this tenant and their roles</p>
+                    <p className="text-sm text-gray-500">People who belong to this company and their roles</p>
                 </div>
                 {can(Permissions.members.invite) && (
                     <button

@@ -45,7 +45,10 @@ export interface Tenant {
     defaultTimeZone: string;
     defaultLocale: string;
     rootDepartmentId: string;
+    /** "Active", or "Inactive" while suspended. */
     status: string;
+    /** Codes of the modules the company has now. */
+    modules: string[];
 }
 
 export interface CreateTenantRequest {
@@ -53,6 +56,9 @@ export interface CreateTenantRequest {
     code: string;
     defaultTimeZone?: string;
     defaultLocale?: string;
+    /** Email of an existing account; this person becomes the owner. */
+    ownerEmail: string;
+    modules: string[];
 }
 
 export interface UpdateTenantRequest {
@@ -138,18 +144,11 @@ export interface Module {
     isActive: boolean;
 }
 
-export interface CreateModuleRequest {
-    code: string;
-    name: string;
-    description?: string;
-    isMain: boolean;
-    isActive: boolean;
-}
-
 export interface Permission {
     id: string;
     moduleId: string;
     moduleName?: string;
+    moduleCode?: string;
     key: string;
     name?: string;
     isActive: boolean;

@@ -35,8 +35,6 @@ interface AccessContextValue {
     /** The active department object, or null in all-contexts mode. */
     activeDepartment: MyWorkDepartment | null;
 
-    hasModule: (code: string) => boolean;
-
     /**
      * Permissions in the active department. Empty in all-contexts mode —
      * the overview is view-only, so no action permissions apply.
@@ -112,8 +110,6 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         ) ?? null
             : null;
 
-    const hasModule = (code: string) => activeTenant?.modules.includes(code) ?? false;
-
     // Permissions only make sense for a specific department. In all-contexts
     // mode we don't fetch — the overview is view-only.
     const departmentId =
@@ -140,7 +136,6 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         selectDepartment,
         activeTenant,
         activeDepartment,
-        hasModule,
         permissions,
         hasPermission,
         permissionsLoading,

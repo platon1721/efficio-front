@@ -138,7 +138,7 @@ export function CreateFeedbackModal({
                                 );
                             })}
                             {(departments ?? []).length === 0 && (
-                                <p className="text-xs text-gray-400">No departments in this tenant.</p>
+                                <p className="text-xs text-gray-400">No departments in this company.</p>
                             )}
                         </div>
                     </div>

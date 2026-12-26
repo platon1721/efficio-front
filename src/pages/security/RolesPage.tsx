@@ -53,7 +53,7 @@ export function RolesPage() {
         <div className="space-y-6">
             <Breadcrumb
                 items={[
-                    { label: 'Tenants', to: '/tenants' },
+                    { label: 'Companies', to: '/tenants' },
                     { label: tenant?.name ?? '...', to: `/tenants/${tenantId}` },
                     { label: 'Departments', to: `/tenants/${tenantId}/departments` },
                     { label: department?.name ?? '...', to: `/tenants/${tenantId}/departments/${departmentId}` },
@@ -138,6 +138,7 @@ export function RolesPage() {
                                     fullAccess={role.fullAccess}
                                     canManage={canManage}
                                     canGive={can}
+                                    modules={tenant?.modules ?? []}
                                 />
                             )}
                         </div>
@@ -219,7 +220,7 @@ function CreateRoleForm({
 // ─── Role permissions (expand panel) ─────────────────────────────────
 
 function RolePermissions({
-                             tenantId, departmentId, roleId, fullAccess, canManage, canGive,
+                             tenantId, departmentId, roleId, fullAccess, canManage, canGive, modules,
                          }: {
     tenantId: string;
     departmentId: string;
@@ -228,6 +229,8 @@ function RolePermissions({
     canManage: boolean;
     /** You can only give a permission you have yourself. */
     canGive: (key: string) => boolean;
+    /** Only permissions of the modules the company has are shown. */
+    modules: string[];
 }) {
     const queryClient = useQueryClient();
 
@@ -271,7 +274,7 @@ function RolePermissions({
 
     return (
         <div className="space-y-4 border-t border-gray-100 p-4">
-            {groupPermissions(allPermissions).map(({ key, name, icon: Icon, permissions: perms }) => (
+            {groupPermissions(allPermissions.filter((p) => modules.includes(p.moduleCode ?? ''))).map(({ key, name, icon: Icon, permissions: perms }) => (
                 <div key={key}>
                     <h4 className="mb-1.5 flex items-center gap-2 text-sm font-medium text-gray-900">
                         <Icon className="h-4 w-4 text-brand-600" />

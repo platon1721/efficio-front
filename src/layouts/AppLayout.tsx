@@ -1,15 +1,21 @@
 import type { ReactNode } from 'react';
 import { Outlet, Link, NavLink, useNavigate } from 'react-router-dom';
-import { LogOut, Building2, LayoutDashboard, Boxes, Key, MessageSquare, ListTodo, type LucideIcon } from 'lucide-react';
+import { LogOut, Building2, LayoutDashboard, Boxes, Key, Landmark, MessageSquare, ListTodo, type LucideIcon } from 'lucide-react';
 import { Logo } from '../components/brand/Logo';
 import { toast } from 'sonner';
 import { useAuth } from '../auth/AuthProvider';
 import { NotificationBell } from "../components/notifications/NotificationBell.tsx";
 import { ContextSelector } from '../components/context/ContextSelector';
+import { useAccess } from '../access/AccessProvider';
+import { Modules, hasModule } from '../access/modules';
 
 export function AppLayout() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
+    const { context, activeTenant } = useAccess();
+    const tenants = context?.tenants ?? [];
+    // The menu follows the chosen company, or in "All contexts" all of them together.
+    const uses = (code: string) => (activeTenant ? hasModule(activeTenant, code) : tenants.some((t) => hasModule(t, code)));
 
     const handleLogout = async () => {
         await logout();
@@ -29,16 +35,21 @@ export function AppLayout() {
 
                 <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
                     <NavItem to="/" icon={LayoutDashboard} end>Dashboard</NavItem>
-                    <NavItem to="/tasks" icon={ListTodo}>Tasks</NavItem>
-                    <NavItem to="/feedbacks" icon={MessageSquare}>Feedbacks</NavItem>
+                    {uses(Modules.tasks) && <NavItem to="/tasks" icon={ListTodo}>Tasks</NavItem>}
+                    {uses(Modules.feedback) && <NavItem to="/feedbacks" icon={MessageSquare}>Feedbacks</NavItem>}
 
-                    <NavHeading>Management</NavHeading>
-                    <NavItem to="/tenants" icon={Building2}>Tenants</NavItem>
+                    {tenants.length > 0 && (
+                        <>
+                            <NavHeading>Management</NavHeading>
+                            <NavItem to="/tenants" icon={Building2}>{tenants.length === 1 ? 'Company' : 'Companies'}</NavItem>
+                        </>
+                    )}
 
                     {/* Platform Admin section */}
                     {user?.isPlatformAdmin && (
                         <>
                             <NavHeading>Platform</NavHeading>
+                            <NavItem to="/platform/tenants" icon={Landmark}>Tenants</NavItem>
                             <NavItem to="/modules" icon={Boxes}>Modules</NavItem>
                             <NavItem to="/permissions" icon={Key}>Permissions</NavItem>
                         </>
@@ -74,7 +85,7 @@ export function AppLayout() {
                 {/* Top bar */}
                 <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gray-200/80 bg-white/90 px-6 backdrop-blur">
                     <ContextSelector />
-                    <NotificationBell />
+                    <div className="ml-auto"><NotificationBell /></div>
                 </header>
                 <div className="mx-auto max-w-[1400px] p-6 lg:p-8">
                     <Outlet />

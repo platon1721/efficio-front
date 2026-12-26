@@ -14,9 +14,11 @@ import { PageHeader, PrimaryButton, HeaderHint, UnderlineTabs, EmptyState, CardL
 import { CreateFeedbackModal } from './CreateFeedbackModal';
 import { FeedbackDetailModal } from './FeedbackDetailModal';
 import { Permissions } from '../../access/permissions';
+import { Modules, hasModule } from '../../access/modules';
+import { useWorkTenant } from '../../access/useWorkTenant';
 
 export function FeedbackPage() {
-    const { context, activeTenant, activeDepartment, isAllContexts, hasPermission } = useAccess();
+    const { activeDepartment, isAllContexts, hasPermission } = useAccess();
     const canCreate = !!activeDepartment && hasPermission(Permissions.feedback.create);
     const [showCreate, setShowCreate] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
@@ -28,13 +30,14 @@ export function FeedbackPage() {
     const [searchParams, setSearchParams] = useSearchParams();
     const queryClient = useQueryClient();
 
-    const tenant = activeTenant ?? context?.tenants.find((t) => t.workDepartments.length > 0) ?? null;
+    const tenant = useWorkTenant(Modules.feedback);
     const tenantId = tenant?.tenantId;
+    const enabled = hasModule(tenant, Modules.feedback);
 
     const { data: items = [], isLoading } = useQuery({
         queryKey: ['feedback', tenantId],
         queryFn: () => feedbackApi.getByTenant(tenantId!),
-        enabled: !!tenantId,
+        enabled: !!tenantId && enabled,
     });
 
     // Links from notifications and the dashboard:
@@ -62,6 +65,9 @@ export function FeedbackPage() {
 
     if (!tenantId) {
         return <EmptyState icon={MessageSquare} text="You don't work anywhere yet. Feedback is available once you belong to a department." />;
+    }
+    if (!enabled) {
+        return <EmptyState icon={MessageSquare} text={`${tenant?.name} doesn't use the Feedback module.`} />;
     }
 
     const inScope = items.filter((f) => matchesDate(f.createdAt, date)

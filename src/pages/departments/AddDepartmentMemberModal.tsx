@@ -70,7 +70,7 @@ export function AddDepartmentMemberModal({
 
                 <div className="space-y-4 p-5">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Tenant member</label>
+                        <label className="block text-sm font-medium text-gray-700">Company member</label>
                         <select
                             value={userId}
                             onChange={(e) => setUserId(e.target.value)}
@@ -88,7 +88,7 @@ export function AddDepartmentMemberModal({
                         </select>
                         {availableMembers.length === 0 && (
                             <p className="mt-1 text-xs text-gray-500">
-                                No available members. Invite people to the tenant first.
+                                No available members. Invite people to the company first.
                             </p>
                         )}
                     </div>

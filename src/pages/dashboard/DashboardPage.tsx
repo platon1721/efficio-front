@@ -12,6 +12,8 @@ import { ReviewCard } from '../../components/dashboard/ReviewCard';
 import { RecentFeedbackCard } from '../../components/dashboard/RecentFeedbackCard';
 import { QuickLinksCard } from '../../components/dashboard/QuickLinksCard';
 import { Permissions, canAnywhere } from '../../access/permissions';
+import { Modules, hasModule } from '../../access/modules';
+import { useWorkTenant } from '../../access/useWorkTenant';
 
 function greeting(now = new Date()): string {
     const h = now.getHours();
@@ -23,22 +25,24 @@ function greeting(now = new Date()): string {
  * (Tasks, Feedback); Schedule, Announcements and Documents join when built.
  */
 export function DashboardPage() {
-    const { context, activeTenant, activeDepartment, isAllContexts, hasPermission } = useAccess();
+    const { context, activeDepartment, isAllContexts, hasPermission } = useAccess();
     const { user } = useAuth();
     const navigate = useNavigate();
 
-    const tenant = activeTenant ?? context?.tenants.find((t) => t.workDepartments.length > 0) ?? null;
+    const tenant = useWorkTenant();
     const tenantId = tenant?.tenantId;
+    const hasTasks = hasModule(tenant, Modules.tasks);
+    const hasFeedback = hasModule(tenant, Modules.feedback);
 
     const { data: tasks = [], isLoading: tasksLoading } = useQuery({
         queryKey: ['tasks', tenantId],
         queryFn: () => tasksApi.getByTenant(tenantId!),
-        enabled: !!tenantId,
+        enabled: hasTasks,
     });
     const { data: feedback = [], isLoading: feedbackLoading } = useQuery({
         queryKey: ['feedback', tenantId],
         queryFn: () => feedbackApi.getByTenant(tenantId!),
-        enabled: !!tenantId,
+        enabled: hasFeedback,
     });
 
     const name = user?.firstName || context?.user.email?.split('@')[0] || 'there';
@@ -53,17 +57,17 @@ export function DashboardPage() {
                 <EmptyState icon={LayoutDashboard} text="You don't belong to a department yet. Your tasks and feedback show up here once you do." />
             ) : (
                 <>
-                    <StatTiles items={taskFocusTiles(tasks, user?.id, (scope, state) => navigate(`/tasks?scope=${scope}&state=${state}`))} />
+                    {hasTasks && <StatTiles items={taskFocusTiles(tasks, user?.id, (scope, state) => navigate(`/tasks?scope=${scope}&state=${state}`))} />}
 
                     <div className="grid gap-4 lg:grid-cols-3">
-                        <MyTasksCard tasks={tasks} userId={user?.id} loading={tasksLoading} className="lg:col-span-2" />
+                        {hasTasks && <MyTasksCard tasks={tasks} userId={user?.id} loading={tasksLoading} className="lg:col-span-2" />}
                         <QuickLinksCard
                             tenantId={tenantId}
                             canAddTask={canAnywhere(tenant, Permissions.tasks.create)}
                             canAddFeedback={!!activeDepartment && hasPermission(Permissions.feedback.create)}
                         />
-                        <RecentFeedbackCard items={feedback} loading={feedbackLoading} className="lg:col-span-2" />
-                        <ReviewCard tasks={tasks} userId={user?.id} loading={tasksLoading} />
+                        {hasFeedback && <RecentFeedbackCard items={feedback} loading={feedbackLoading} className="lg:col-span-2" />}
+                        {hasTasks && <ReviewCard tasks={tasks} userId={user?.id} loading={tasksLoading} />}
                     </div>
                 </>
             )}

@@ -25,7 +25,7 @@ export function DepartmentsPage() {
         <div className="space-y-6">
             <Breadcrumb
                 items={[
-                    { label: 'Tenants', to: '/tenants' },
+                    { label: 'Companies', to: '/tenants' },
                     { label: tenant?.name ?? '...', to: `/tenants/${tenantId}` },
                     { label: 'Departments' },
                 ]}
@@ -34,7 +34,7 @@ export function DepartmentsPage() {
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Departments</h1>
-                    <p className="text-sm text-gray-500">The full org structure for this tenant</p>
+                    <p className="text-sm text-gray-500">The full org structure of this company</p>
                 </div>
                 <button
                     onClick={() => navigate(`/tenants/${tenantId}/department-types`)}
@@ -83,7 +83,7 @@ export function DepartmentsPage() {
             ) : (
                 <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
                     <p className="text-sm text-gray-500">
-                        No departments yet. The root department is created automatically when the tenant is set up.
+                        No departments yet. The root department is created automatically when the company is set up.
                     </p>
                 </div>
             )}

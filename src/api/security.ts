@@ -1,7 +1,6 @@
 import api from './client';
 import type {
     Module,
-    CreateModuleRequest,
     Permission,
     Role,
     RoleWithPermissions,
@@ -18,15 +17,6 @@ export const modulesApi = {
     getByCode: async (code: string): Promise<Module> => {
         const { data } = await api.get<Module>(`/modules/by-code/${code}`);
         return data;
-    },
-
-    create: async (request: CreateModuleRequest): Promise<Module> => {
-        const { data } = await api.post<Module>('/modules', request);
-        return data;
-    },
-
-    delete: async (id: string): Promise<void> => {
-        await api.delete(`/modules/${id}`);
     },
 };
 

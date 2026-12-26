@@ -1,6 +1,7 @@
 import api from './client';
 import type {
     Tenant,
+    TenantModule,
     CreateTenantRequest,
     UpdateTenantRequest,
 } from '../types/api';
@@ -33,5 +34,30 @@ export const tenantsApi = {
 
     delete: async (id: string): Promise<void> => {
         await api.delete(`/Tenants/${id}`);
+    },
+
+    suspend: async (id: string): Promise<Tenant> => {
+        const response = await api.post<Tenant>(`/Tenants/${id}/suspend`);
+        return response.data;
+    },
+
+    activate: async (id: string): Promise<Tenant> => {
+        const response = await api.post<Tenant>(`/Tenants/${id}/activate`);
+        return response.data;
+    },
+
+    getModules: async (id: string): Promise<TenantModule[]> => {
+        const response = await api.get<TenantModule[]>(`/tenants/${id}/modules`);
+        return response.data;
+    },
+
+    /** Switches a module on, or changes when it ends (null: stays on). */
+    setModule: async (id: string, code: string, expiresAt: string | null): Promise<TenantModule> => {
+        const response = await api.put<TenantModule>(`/tenants/${id}/modules/${code}`, { expiresAt });
+        return response.data;
+    },
+
+    removeModule: async (id: string, code: string): Promise<void> => {
+        await api.delete(`/tenants/${id}/modules/${code}`);
     },
 };

@@ -61,7 +61,7 @@ export function DepartmentDetailPage() {
         <div className="space-y-7">
             <Breadcrumb
                 items={[
-                    { label: 'Tenants', to: '/tenants' },
+                    { label: 'Companies', to: '/tenants' },
                     { label: tenant?.name ?? '...', to: `/tenants/${tenantId}` },
                     { label: 'Departments', to: `/tenants/${tenantId}/departments` },
                     { label: department.name },
