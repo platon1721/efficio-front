@@ -1,0 +1,40 @@
+import { Building2, KeyRound, ListTodo, MessageSquare, Shield, Users, type LucideIcon } from 'lucide-react';
+import type { Permission } from '../types/api';
+
+export interface PermissionSection {
+    key: string;
+    name: string;
+    icon: LucideIcon;
+    permissions: Permission[];
+}
+
+/** Sections in the order they are shown, by the first part of the permission key. */
+const known: Omit<PermissionSection, 'permissions'>[] = [
+    { key: 'tasks', name: 'Tasks', icon: ListTodo },
+    { key: 'feedback', name: 'Feedback', icon: MessageSquare },
+    { key: 'members', name: 'Members', icon: Users },
+    { key: 'departments', name: 'Departments', icon: Building2 },
+    { key: 'roles', name: 'Roles', icon: Shield },
+];
+
+const sectionKey = (permission: Permission) => permission.key.split('.')[0];
+
+/**
+ * Splits permissions by what they are about ("tasks.create" → Tasks). A new
+ * kind of permission shows up at the end under its own key until it is named above.
+ */
+export function groupPermissions(permissions: Permission[]): PermissionSection[] {
+    const unknown = [...new Set(permissions.map(sectionKey))]
+        .filter((key) => !known.some((s) => s.key === key))
+        .sort()
+        .map((key) => ({ key, name: key.charAt(0).toUpperCase() + key.slice(1), icon: KeyRound }));
+
+    return [...known, ...unknown]
+        .map((section) => ({
+            ...section,
+            permissions: permissions
+                .filter((p) => sectionKey(p) === section.key)
+                .sort((a, b) => a.key.localeCompare(b.key)),
+        }))
+        .filter((section) => section.permissions.length > 0);
+}

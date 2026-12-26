@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
+import { groupPermissions } from '../../access/permissionSections';
 import { permissionsApi } from '../../api/security';
 
-/** What roles can give. The list is defined in the backend code, so there is nothing to edit here. */
+/** What roles can give, by topic. The list is defined in the backend code, so there is nothing to edit here. */
 export function PermissionsPage() {
-    const { data: permissions, isLoading } = useQuery({
+    const { data: permissions = [], isLoading } = useQuery({
         queryKey: ['permissions'],
         queryFn: permissionsApi.getAll,
     });
@@ -19,39 +20,35 @@ export function PermissionsPage() {
 
             {isLoading ? (
                 <p className="text-sm text-gray-500">Loading...</p>
-            ) : permissions && permissions.length > 0 ? (
-                <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-                    <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
-                        <tr>
-                            <th className="px-5 py-3 text-left text-xs font-medium uppercase text-gray-500">Key</th>
-                            <th className="px-5 py-3 text-left text-xs font-medium uppercase text-gray-500">Name</th>
-                            <th className="px-5 py-3 text-left text-xs font-medium uppercase text-gray-500">Module</th>
-                            <th className="px-5 py-3 text-left text-xs font-medium uppercase text-gray-500">Status</th>
-                        </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                        {permissions.map((perm) => (
-                            <tr key={perm.id} className="hover:bg-gray-50">
-                                <td className="px-5 py-3 text-sm font-mono text-gray-900">{perm.key}</td>
-                                <td className="px-5 py-3 text-sm text-gray-900">{perm.name ?? '—'}</td>
-                                <td className="px-5 py-3">
-                    <span className="inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
-                      {perm.moduleName ?? '—'}
-                    </span>
-                                </td>
-                                <td className="px-5 py-3">
-                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${perm.isActive ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
-                      {perm.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                                </td>
-                            </tr>
-                        ))}
-                        </tbody>
-                    </table>
-                </div>
-            ) : (
+            ) : permissions.length === 0 ? (
                 <p className="text-sm text-gray-500">No permissions yet.</p>
+            ) : (
+                <div className="grid items-start gap-4 lg:grid-cols-2">
+                    {groupPermissions(permissions).map(({ key, name, icon: Icon, permissions: items }) => (
+                        <section key={key} className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+                            <h2 className="flex items-center gap-2.5 border-b border-gray-100 bg-gray-50 px-5 py-3 font-medium text-gray-900">
+                                <Icon className="h-4 w-4 text-brand-600" />
+                                {name}
+                                <span className="text-sm font-normal text-gray-400">{items.length}</span>
+                            </h2>
+                            <ul className="divide-y divide-gray-100">
+                                {items.map((perm) => (
+                                    <li key={perm.id} className="flex items-center gap-3 px-5 py-3">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-sm text-gray-900">{perm.name ?? perm.key}</p>
+                                            <p className="font-mono text-xs text-gray-400">{perm.key}</p>
+                                        </div>
+                                        {!perm.isActive && (
+                                            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                                                Inactive
+                                            </span>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    ))}
+                </div>
             )}
         </div>
     );

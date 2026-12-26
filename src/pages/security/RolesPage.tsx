@@ -9,9 +9,10 @@ import { departmentsApi } from '../../api/departments';
 import { rolesApi, permissionsApi } from '../../api/security';
 import { getApiError } from '../../api/client';
 import { Breadcrumb } from '../../components/detail';
-import type { CreateRoleRequest, Permission } from '../../types/api';
+import type { CreateRoleRequest } from '../../types/api';
 import { Permissions } from '../../access/permissions';
 import { usePermissions } from '../../access/usePermissions';
+import { groupPermissions } from '../../access/permissionSections';
 
 export function RolesPage() {
     const { tenantId, departmentId } = useParams<{ tenantId: string; departmentId: string }>();
@@ -217,15 +218,6 @@ function CreateRoleForm({
 
 // ─── Role permissions (expand panel) ─────────────────────────────────
 
-/** Section titles, by the first part of the permission key. */
-const sectionNames: Record<string, string> = {
-    members: 'Company members',
-    departments: 'Departments',
-    roles: 'Roles',
-    tasks: 'Tasks',
-    feedback: 'Feedback',
-};
-
 function RolePermissions({
                              tenantId, departmentId, roleId, fullAccess, canManage, canGive,
                          }: {
@@ -277,17 +269,14 @@ function RolePermissions({
 
     const assignedIds = new Set(role?.permissions.map((p) => p.id));
 
-    const sections = new Map<string, Permission[]>();
-    [...allPermissions].sort((a, b) => a.key.localeCompare(b.key)).forEach((p) => {
-        const section = p.key.split('.')[0];
-        sections.set(section, [...(sections.get(section) ?? []), p]);
-    });
-
     return (
         <div className="space-y-4 border-t border-gray-100 p-4">
-            {[...sections].map(([section, perms]) => (
-                <div key={section}>
-                    <h4 className="mb-1.5 text-xs font-semibold uppercase text-gray-400">{sectionNames[section] ?? section}</h4>
+            {groupPermissions(allPermissions).map(({ key, name, icon: Icon, permissions: perms }) => (
+                <div key={key}>
+                    <h4 className="mb-1.5 flex items-center gap-2 text-sm font-medium text-gray-900">
+                        <Icon className="h-4 w-4 text-brand-600" />
+                        {name}
+                    </h4>
                     <div className="space-y-1">
                         {perms.map((perm) => {
                             const isAssigned = assignedIds.has(perm.id);
