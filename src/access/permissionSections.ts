@@ -46,7 +46,7 @@ export interface PermissionArea {
     sections: PermissionSection[];
 }
 
-/** Work permissions, handed out by whoever manages roles, and administration, which stays with the owner. */
+/** Work permissions, handed out by whoever manages roles, and administration, which comes from the top of the company. */
 export function splitPermissions(permissions: Permission[]): PermissionArea[] {
     return [
         {
@@ -57,7 +57,7 @@ export function splitPermissions(permissions: Permission[]): PermissionArea[] {
         },
         {
             title: 'Administration',
-            description: 'Only the owner of the company can give these.',
+            description: 'Given by the owner, or in sub-departments by someone who manages roles from the top department.',
             administrative: true,
             sections: groupPermissions(permissions.filter((p) => p.isAdministrative)),
         },

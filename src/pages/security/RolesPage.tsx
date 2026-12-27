@@ -21,7 +21,7 @@ export function RolesPage() {
     const [editing, setEditing] = useState<Role | null>(null);
     const [expandedRole, setExpandedRole] = useState<string | null>(null);
     const queryClient = useQueryClient();
-    const { can, isOwner } = usePermissions(departmentId);
+    const { can, isOwner, isAdministrator } = usePermissions(departmentId);
     const canManage = can(Permissions.roles.manage);
 
     const { data: tenant } = useQuery({
@@ -153,6 +153,7 @@ export function RolesPage() {
                                     canEdit={canManage && role.canEdit}
                                     whyNotEdit={role.whyNotEdit}
                                     isOwner={isOwner}
+                                    isAdministrator={isAdministrator}
                                     canGive={can}
                                     modules={tenant?.modules ?? []}
                                 />
@@ -236,7 +237,7 @@ function CreateRoleForm({
 // ─── Role permissions (expand panel) ─────────────────────────────────
 
 function RolePermissions({
-                             tenantId, departmentId, roleId, fullAccess, canManage, canEdit, whyNotEdit, isOwner, canGive, modules,
+                             tenantId, departmentId, roleId, fullAccess, canManage, canEdit, whyNotEdit, isOwner, isAdministrator, canGive, modules,
                          }: {
     tenantId: string;
     departmentId: string;
@@ -246,6 +247,7 @@ function RolePermissions({
     canEdit: boolean;
     whyNotEdit?: string | null;
     isOwner: boolean;
+    isAdministrator: boolean;
     /** You can only give a permission you have yourself. */
     canGive: (key: string) => boolean;
     /** Only permissions of the modules the company has are shown. */
@@ -300,12 +302,12 @@ function RolePermissions({
                 <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{whyNotEdit}</p>
             )}
             {splitPermissions(visible).map(({ title, description, administrative, sections }) => {
-                const locked = !canEdit || (administrative && !isOwner);
+                const locked = !canEdit || (administrative && !isAdministrator);
                 return (
                     <section key={title} className="space-y-4">
                         <div>
                             <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                {administrative && !isOwner && <Lock className="h-3.5 w-3.5" />}
+                                {administrative && !isAdministrator && <Lock className="h-3.5 w-3.5" />}
                                 {title}
                             </h3>
                             <p className="text-xs text-gray-500">{description}</p>

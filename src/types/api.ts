@@ -156,7 +156,7 @@ export interface Permission {
     isActive: boolean;
     /** Ordinary work: can be given by someone who doesn't have it. */
     isEveryday: boolean;
-    /** Running the company itself: only an owner gives or takes it. */
+    /** Running the company itself: only an administrator gives or takes it. */
     isAdministrative: boolean;
 }
 
@@ -212,6 +212,8 @@ export interface MyContext {
 export interface MyPermissions {
     departmentId: string;
     isOwner: boolean;
+    /** May give and take administration permissions here. */
+    isAdministrator: boolean;
     permissions: string[];
 }
 

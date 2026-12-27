@@ -19,5 +19,7 @@ export function usePermissions(departmentId: string | undefined) {
         can: (key: string) => data?.permissions.includes(key) ?? false,
         /** An owner of the company, or a platform admin. */
         isOwner: data?.isOwner ?? false,
+        /** May give and take administration permissions here: the owner, or below the top department whoever manages roles from there. */
+        isAdministrator: data?.isAdministrator ?? false,
     };
 }
