@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { MessageSquarePlus, X, Plus, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { departmentsApi } from '../../api/departments';
+import { directoryApi } from '../../api/directory';
 import { feedbackApi } from '../../api/feedback';
 import { getApiError } from '../../api/client';
 
@@ -32,8 +32,8 @@ export function CreateFeedbackModal({
     const [tagInput, setTagInput] = useState('');
 
     const { data: departments } = useQuery({
-        queryKey: ['departments', tenantId],
-        queryFn: () => departmentsApi.getAll(tenantId),
+        queryKey: ['directory', tenantId, 'departments'],
+        queryFn: () => directoryApi.departments(tenantId),
     });
 
     const create = useMutation({

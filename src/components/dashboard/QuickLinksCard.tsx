@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ListPlus, MessageSquarePlus, Users, Building2, Zap, type LucideIcon } from 'lucide-react';
+import type { MyTenant } from '../../types/api';
 import { DashCard } from './DashCard';
 
 interface QuickLink {
@@ -9,15 +10,14 @@ interface QuickLink {
 }
 
 /** Shortcuts to the things people start most often. */
-export function QuickLinksCard({ tenantId, canAddTask, canAddFeedback, className }: { tenantId?: string; canAddTask: boolean; canAddFeedback: boolean; className?: string }) {
+export function QuickLinksCard({ tenant, canAddTask, canAddFeedback, className }: { tenant: MyTenant; canAddTask: boolean; canAddFeedback: boolean; className?: string }) {
     const links: QuickLink[] = [
         ...(canAddTask ? [{ icon: ListPlus, label: 'Add task', to: '/tasks?new=1' }] : []),
         ...(canAddFeedback ? [{ icon: MessageSquarePlus, label: 'Add feedback', to: '/feedback?new=1' }] : []),
-        ...(tenantId ? [
-            { icon: Users, label: 'Members', to: `/tenants/${tenantId}/members` },
-            { icon: Building2, label: 'Departments', to: `/tenants/${tenantId}/departments` },
-        ] : []),
+        ...(tenant.access.members ? [{ icon: Users, label: 'Members', to: `/tenants/${tenant.tenantId}/members` }] : []),
+        ...(tenant.access.departments ? [{ icon: Building2, label: 'Departments', to: `/tenants/${tenant.tenantId}/departments` }] : []),
     ];
+    if (links.length === 0) return null;
     return (
         <DashCard icon={Zap} iconClass="bg-sky-50 text-sky-600" title="Quick links" className={className}>
             <div className="grid grid-cols-2 gap-2.5">

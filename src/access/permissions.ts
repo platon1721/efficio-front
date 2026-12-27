@@ -18,6 +18,15 @@ export const Permissions = {
     feedback: { create: 'feedback.create', manage: 'feedback.manage' },
 } as const;
 
+/** Any of these opens a department under Company (PermissionCatalog.OpenDepartment in the backend). */
+export const openDepartment: string[] = [
+    Permissions.departments.create, Permissions.departments.edit, Permissions.departments.delete,
+    Permissions.departments.assignPeople, Permissions.roles.manage,
+];
+
+/** Who sees the people of a department and their roles. */
+export const openDepartmentMembers: string[] = [Permissions.departments.assignPeople, Permissions.roles.manage];
+
 /** True if the user has the permission in any department they work in. */
 export const canAnywhere = (tenant: MyTenant | null | undefined, key: string) =>
     tenant?.workDepartments.some((d) => d.permissions.includes(key)) ?? false;

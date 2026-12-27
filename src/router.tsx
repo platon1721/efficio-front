@@ -2,6 +2,9 @@ import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from './layouts/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { PlatformRoute } from './components/PlatformRoute';
+import { CompanyRoute } from './components/CompanyRoute';
+import { DepartmentRoute } from './components/DepartmentRoute';
+import { Permissions, openDepartment, openDepartmentMembers } from './access/permissions';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
@@ -36,11 +39,23 @@ export const router = createBrowserRouter([
                     { path: '/', element: <DashboardPage /> },
                     // Companies the user belongs to
                     { path: '/tenants', element: <TenantsPage /> },
-                    { path: '/tenants/:tenantId', element: <TenantDetailPage /> },
-                    // Tenant departments
-                    { path: '/tenants/:tenantId/departments', element: <DepartmentsPage /> },
-                    { path: '/tenants/:tenantId/department-types', element: <DepartmentTypesPage /> },
-                    { path: '/tenants/:tenantId/departments/:departmentId', element: <DepartmentDetailPage /> },
+                    // Company management: each page only for those with a right to it
+                    { element: <CompanyRoute />, children: [{ path: '/tenants/:tenantId', element: <TenantDetailPage /> }] },
+                    { element: <CompanyRoute area="departments" />, children: [{ path: '/tenants/:tenantId/departments', element: <DepartmentsPage /> }] },
+                    { element: <CompanyRoute area="departmentTypes" />, children: [{ path: '/tenants/:tenantId/department-types', element: <DepartmentTypesPage /> }] },
+                    { element: <CompanyRoute area="members" />, children: [{ path: '/tenants/:tenantId/members', element: <MembersPage /> }] },
+                    {
+                        element: <DepartmentRoute anyOf={openDepartment} />,
+                        children: [{ path: '/tenants/:tenantId/departments/:departmentId', element: <DepartmentDetailPage /> }],
+                    },
+                    {
+                        element: <DepartmentRoute anyOf={openDepartmentMembers} />,
+                        children: [{ path: '/tenants/:tenantId/departments/:departmentId/members', element: <DepartmentMembersPage /> }],
+                    },
+                    {
+                        element: <DepartmentRoute anyOf={[Permissions.roles.manage]} />,
+                        children: [{ path: '/tenants/:tenantId/departments/:departmentId/roles', element: <RolesPage /> }],
+                    },
                     // Platform admins only
                     {
                         element: <PlatformRoute />,
@@ -51,12 +66,6 @@ export const router = createBrowserRouter([
                             { path: '/permissions', element: <PermissionsPage /> },
                         ],
                     },
-                    // Members
-                    { path: '/tenants/:tenantId/members', element: <MembersPage /> },
-                    // department members
-                    { path: '/tenants/:tenantId/departments/:departmentId/members', element: <DepartmentMembersPage /> },
-                    // Roles
-                    { path: '/tenants/:tenantId/departments/:departmentId/roles', element: <RolesPage /> },
                     // Invitations
                     { path: '/invitations', element: <InvitationsPage /> },
                     // Feedbacks

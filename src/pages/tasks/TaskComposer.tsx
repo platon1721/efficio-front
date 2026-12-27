@@ -5,10 +5,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Overlay } from '../../components/ui';
-import { PeoplePicker, type PersonOption } from '../../components/tasks/PeoplePicker';
-import { departmentsApi } from '../../api/departments';
-import { departmentMembersApi } from '../../api/departmentMembers';
-import { membersApi } from '../../api/members';
+import { PeoplePicker } from '../../components/tasks/PeoplePicker';
+import { directoryApi } from '../../api/directory';
 import { tasksApi } from '../../api/tasks';
 import { getApiError } from '../../api/client';
 import type { Recurrence, SaveDraftRequest, Task, TaskPriority } from '../../types/api';
@@ -33,8 +31,6 @@ interface SubDraft {
 
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; at: string } | { kind: 'error'; message: string };
 
-const personName = (p: { firstName?: string; lastName?: string; email: string }) =>
-    `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || p.email;
 const newKey = () => Math.random().toString(36).slice(2, 10);
 const input = 'mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100';
 const label = 'block text-sm font-medium text-gray-700';
@@ -92,18 +88,20 @@ export function TaskComposer({
     const repeating = canRepeat && !!recurrence;
 
     // ── data for pickers ─────────────────────────────────────
-    const { data: departments = [] } = useQuery({ queryKey: ['departments', tenantId], queryFn: () => departmentsApi.getAll(tenantId) });
-    const { data: deptMembers = [] } = useQuery({
-        queryKey: ['department-members', tenantId, department],
-        queryFn: () => departmentMembersApi.getByDepartment(tenantId, department!),
+    const { data: departmentOptions = [] } = useQuery({
+        queryKey: ['directory', tenantId, 'departments'],
+        queryFn: () => directoryApi.departments(tenantId),
+    });
+    const { data: memberOptions = [] } = useQuery({
+        queryKey: ['directory', tenantId, 'people', department],
+        queryFn: () => directoryApi.people(tenantId, department!),
         enabled: !!department,
     });
-    const { data: tenantMembers = [] } = useQuery({ queryKey: ['members', tenantId], queryFn: () => membersApi.getByTenant(tenantId) });
-    const departmentOptions: PersonOption[] = departments.map((d) => ({ id: d.id, name: d.name }));
-    const memberOptions: PersonOption[] = useMemo(() => deptMembers.map((m) => ({ id: m.userId, name: personName(m) })), [deptMembers]);
-    const reviewerOptions = (exclude: string[]) => tenantMembers
-        .filter((m) => m.status === 'Active' && !exclude.includes(m.userId))
-        .map((m) => ({ id: m.userId, name: personName(m) }));
+    const { data: people = [] } = useQuery({
+        queryKey: ['directory', tenantId, 'people'],
+        queryFn: () => directoryApi.people(tenantId),
+    });
+    const reviewerOptions = (exclude: string[]) => people.filter((p) => !exclude.includes(p.id));
 
     // ── autosave ─────────────────────────────────────────────
     const payload = (): SaveDraftRequest => ({

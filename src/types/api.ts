@@ -128,6 +128,7 @@ export interface DepartmentLink {
     childDepartmentId: string;
     parentDepartmentName?: string;
     childDepartmentName?: string;
+    canOpenChild: boolean;
 }
 
 export interface CreateDepartmentLinkRequest {
@@ -202,6 +203,34 @@ export interface MyTenant {
     modules: string[];
     workDepartments: MyWorkDepartment[];
     managedSubtree: MyManagedSubtree | null;
+    access: CompanyAccess;
+}
+
+/** Which parts of a company's management the user may open. */
+export interface CompanyAccess {
+    departments: boolean;
+    members: boolean;
+    departmentTypes: boolean;
+}
+
+/** A person or a department to pick in a form. */
+export interface Option {
+    id: string;
+    name: string;
+}
+
+/** An active company member who doesn't work in the department yet. */
+export interface MemberCandidate {
+    userId: string;
+    email: string;
+    firstName?: string;
+    lastName?: string;
+}
+
+export interface AssignableRole {
+    id: string;
+    name: string;
+    canAssign: boolean;
 }
 
 export interface MyContext {
@@ -347,6 +376,7 @@ export interface Feedback {
     closedAt?: string;
     departments: FeedbackDepartmentRef[];
     /** The task created from this feedback, if any. */
+    /** Only the status is set when the user may not see the task. */
     linkedTaskId?: string;
     linkedTaskTitle?: string;
     linkedTaskStatus?: TaskStatus;

@@ -3,11 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Boxes } from 'lucide-react';
 import { tenantsApi } from '../../api/tenants';
 import { departmentsApi } from '../../api/departments';
+import { useCompanyAccess } from '../../access/useCompanyAccess';
 import { Breadcrumb } from '../../components/detail';
 
 export function DepartmentsPage() {
     const { tenantId } = useParams<{ tenantId: string }>();
     const navigate = useNavigate();
+    const { access } = useCompanyAccess(tenantId);
 
     const { data: tenant } = useQuery({
         queryKey: ['tenant', tenantId],
@@ -34,15 +36,17 @@ export function DepartmentsPage() {
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Departments</h1>
-                    <p className="text-sm text-gray-500">The full org structure of this company</p>
+                    <p className="text-sm text-gray-500">The departments you manage in this company</p>
                 </div>
-                <button
-                    onClick={() => navigate(`/tenants/${tenantId}/department-types`)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                    <Boxes className="h-4 w-4" />
-                    Manage types
-                </button>
+                {access?.departmentTypes && (
+                    <button
+                        onClick={() => navigate(`/tenants/${tenantId}/department-types`)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                    >
+                        <Boxes className="h-4 w-4" />
+                        Manage types
+                    </button>
+                )}
             </div>
 
             {isLoading ? (

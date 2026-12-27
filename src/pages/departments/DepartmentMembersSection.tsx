@@ -7,7 +7,6 @@ import { getApiError } from '../../api/client';
 import { AddDepartmentMemberModal } from './AddDepartmentMemberModal';
 import { Permissions } from '../../access/permissions';
 import { usePermissions } from '../../access/usePermissions';
-import { rolesApi } from '../../api/security';
 
 /**
  * Members section for a department detail page: who holds a role here,
@@ -31,8 +30,8 @@ export function DepartmentMembersSection({
     });
 
     const { data: roles = [] } = useQuery({
-        queryKey: ['roles', departmentId],
-        queryFn: () => rolesApi.getByDepartment(tenantId, departmentId),
+        queryKey: ['department-members', departmentId, 'roles'],
+        queryFn: () => departmentMembersApi.getRoles(tenantId, departmentId),
         enabled: canAssign,
     });
 
@@ -59,8 +58,6 @@ export function DepartmentMembersSection({
         },
         onError: (error) => toast.error(getApiError(error).detail ?? 'Failed to remove'),
     });
-
-    const existingUserIds = (members ?? []).map((m) => m.userId);
 
     return (
         <div className="rounded-lg border border-gray-200 bg-white">
@@ -131,7 +128,6 @@ export function DepartmentMembersSection({
                 <AddDepartmentMemberModal
                     tenantId={tenantId}
                     departmentId={departmentId}
-                    existingUserIds={existingUserIds}
                     onClose={() => setShowAdd(false)}
                     onAdded={() => {
                         setShowAdd(false);

@@ -6,5 +6,14 @@ export const Modules = {
     feedback: 'FEEDBACK',
 } as const;
 
+const moduleNames: Record<string, string> = {
+    [Modules.tasks]: 'Tasks',
+    [Modules.feedback]: 'Feedback',
+};
+
+/** Names of a company's modules; the always-on General isn't worth naming. */
+export const namesOfModules = (codes: string[]) =>
+    codes.filter((c) => c !== 'GENERAL').map((c) => moduleNames[c] ?? c).sort();
+
 export const hasModule = (tenant: MyTenant | null | undefined, code: string) =>
     tenant?.modules.includes(code) ?? false;

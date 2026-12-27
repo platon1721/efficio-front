@@ -9,7 +9,7 @@ import { departmentsApi, departmentTypesApi, departmentLinksApi } from '../../ap
 import { getApiError } from '../../api/client';
 import { Breadcrumb, DetailHeader, StatCard, SectionCard } from '../../components/detail';
 import type { CreateDepartmentRequest } from '../../types/api';
-import { Permissions } from '../../access/permissions';
+import { Permissions, openDepartmentMembers } from '../../access/permissions';
 import { usePermissions } from '../../access/usePermissions';
 import { EditDepartmentDialog } from './EditDepartmentDialog';
 
@@ -42,7 +42,7 @@ export function DepartmentDetailPage() {
     const { data: types } = useQuery({
         queryKey: ['department-types', tenantId],
         queryFn: () => departmentTypesApi.getAll(tenantId!),
-        enabled: !!tenantId,
+        enabled: !!tenantId && (can(Permissions.departments.create) || can(Permissions.departments.edit)),
     });
 
     const deleteMutation = useMutation({
@@ -147,10 +147,10 @@ export function DepartmentDetailPage() {
                         {children!.map((link) => (
                             <SectionCard
                                 key={link.id}
-                                to={`/tenants/${tenantId}/departments/${link.childDepartmentId}`}
+                                to={link.canOpenChild ? `/tenants/${tenantId}/departments/${link.childDepartmentId}` : undefined}
                                 icon={<Network className="h-5 w-5 text-brand-600" />}
                                 title={link.childDepartmentName ?? 'Department'}
-                                description="Open to manage this sub-department."
+                                description={link.canOpenChild ? 'Open to manage this sub-department.' : 'Managed by someone else.'}
                             />
                         ))}
                     </div>
@@ -161,18 +161,22 @@ export function DepartmentDetailPage() {
 
             {/* Other management sections */}
             <div className="grid gap-3 sm:grid-cols-2">
-                <SectionCard
-                    to={`/tenants/${tenantId}/departments/${departmentId}/roles`}
-                    icon={<Shield className="h-5 w-5 text-brand-600" />}
-                    title="Roles"
-                    description="Define roles and assign permissions for this department."
-                />
-                <SectionCard
-                    to={`/tenants/${tenantId}/departments/${departmentId}/members`}
-                    icon={<Users className="h-5 w-5 text-brand-600" />}
-                    title="Members"
-                    description="Assign users to roles within this department."
-                />
+                {can(Permissions.roles.manage) && (
+                    <SectionCard
+                        to={`/tenants/${tenantId}/departments/${departmentId}/roles`}
+                        icon={<Shield className="h-5 w-5 text-brand-600" />}
+                        title="Roles"
+                        description="Define roles and assign permissions for this department."
+                    />
+                )}
+                {openDepartmentMembers.some(can) && (
+                    <SectionCard
+                        to={`/tenants/${tenantId}/departments/${departmentId}/members`}
+                        icon={<Users className="h-5 w-5 text-brand-600" />}
+                        title="Members"
+                        description="Assign users to roles within this department."
+                    />
+                )}
             </div>
         </div>
     );

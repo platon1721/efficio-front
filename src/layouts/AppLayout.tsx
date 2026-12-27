@@ -8,6 +8,7 @@ import { NotificationBell } from "../components/notifications/NotificationBell.t
 import { ContextSelector } from '../components/context/ContextSelector';
 import { useAccess } from '../access/AccessProvider';
 import { Modules, hasModule } from '../access/modules';
+import { managedCompanies } from '../access/companyAccess';
 
 export function AppLayout() {
     const { user, logout } = useAuth();
@@ -16,6 +17,8 @@ export function AppLayout() {
     const tenants = context?.tenants ?? [];
     // The menu follows the chosen company, or in "All contexts" all of them together.
     const uses = (code: string) => (activeTenant ? hasModule(activeTenant, code) : tenants.some((t) => hasModule(t, code)));
+
+    const managed = managedCompanies(tenants);
 
     const handleLogout = async () => {
         await logout();
@@ -38,10 +41,10 @@ export function AppLayout() {
                     {uses(Modules.tasks) && <NavItem to="/tasks" icon={ListTodo}>Tasks</NavItem>}
                     {uses(Modules.feedback) && <NavItem to="/feedbacks" icon={MessageSquare}>Feedbacks</NavItem>}
 
-                    {tenants.length > 0 && (
+                    {managed.length > 0 && (
                         <>
                             <NavHeading>Management</NavHeading>
-                            <NavItem to="/tenants" icon={Building2}>{tenants.length === 1 ? 'Company' : 'Companies'}</NavItem>
+                            <NavItem to="/tenants" icon={Building2}>{managed.length === 1 ? 'Company' : 'Companies'}</NavItem>
                         </>
                     )}
 

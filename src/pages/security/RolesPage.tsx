@@ -6,7 +6,7 @@ import { Lock, Pencil, Plus, Trash2, Shield, ChevronDown, ChevronRight } from 'l
 import { toast } from 'sonner';
 import { tenantsApi } from '../../api/tenants';
 import { departmentsApi } from '../../api/departments';
-import { rolesApi, permissionsApi } from '../../api/security';
+import { rolesApi } from '../../api/security';
 import { getApiError } from '../../api/client';
 import { Breadcrumb } from '../../components/detail';
 import type { CreateRoleRequest, Role } from '../../types/api';
@@ -265,7 +265,7 @@ function RolePermissions({
     // All available permissions to choose from.
     const { data: allPermissions = [] } = useQuery({
         queryKey: ['permissions', 'active'],
-        queryFn: permissionsApi.getActive,
+        queryFn: () => rolesApi.getAvailablePermissions(tenantId, departmentId),
         enabled: !fullAccess,
     });
 

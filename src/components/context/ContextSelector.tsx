@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Globe, ChevronDown, ChevronRight, Check, Search, Settings, Building2 } from 'lucide-react';
 import { useAccess } from '../../access/AccessProvider';
+import { managedCompanies } from '../../access/companyAccess';
 
 /**
  * Global context selector for the header. Default is "All contexts" (a
@@ -177,13 +178,15 @@ export function ContextSelector() {
                     </div>
 
                     {/* Manage */}
-                    <button
-                        onClick={() => { setOpen(false); navigate('/tenants'); }}
-                        className="flex w-full items-center gap-2 border-t border-gray-100 px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
-                    >
-                        <Settings className="h-4 w-4" />
-                        Manage companies
-                    </button>
+                    {managedCompanies(context?.tenants).length > 0 && (
+                        <button
+                            onClick={() => { setOpen(false); navigate('/tenants'); }}
+                            className="flex w-full items-center gap-2 border-t border-gray-100 px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
+                        >
+                            <Settings className="h-4 w-4" />
+                            Manage companies
+                        </button>
+                    )}
                 </div>
             )}
         </div>

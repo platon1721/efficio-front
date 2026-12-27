@@ -26,11 +26,6 @@ export const permissionsApi = {
         return data;
     },
 
-    getActive: async (): Promise<Permission[]> => {
-        const { data } = await api.get<Permission[]>('/permissions/active');
-        return data;
-    },
-
     getByModule: async (moduleId: string): Promise<Permission[]> => {
         const { data } = await api.get<Permission[]>(`/permissions/by-module/${moduleId}`);
         return data;
@@ -38,6 +33,12 @@ export const permissionsApi = {
 };
 
 export const rolesApi = {
+    /** Every permission a role can have. */
+    getAvailablePermissions: async (tenantId: string, departmentId: string): Promise<Permission[]> => {
+        const { data } = await api.get<Permission[]>(`/tenants/${tenantId}/departments/${departmentId}/roles/permissions`);
+        return data;
+    },
+
     getByDepartment: async (tenantId: string, departmentId: string): Promise<Role[]> => {
         const { data } = await api.get<Role[]>(`/tenants/${tenantId}/departments/${departmentId}/roles`);
         return data;

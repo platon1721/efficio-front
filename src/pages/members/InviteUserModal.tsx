@@ -26,7 +26,7 @@ export function InviteUserModal({
     const [found, setFound] = useState<UserLookup | null>(null);
 
     const lookup = useMutation({
-        mutationFn: () => usersApi.lookupByEmail(email.trim()),
+        mutationFn: () => usersApi.lookupByEmail(tenantId, email.trim()),
         onSuccess: (user) => setFound(user),
         onError: (error) => {
             setFound(null);

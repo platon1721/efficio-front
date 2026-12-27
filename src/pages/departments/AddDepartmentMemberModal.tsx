@@ -3,8 +3,6 @@ import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { membersApi } from '../../api/members';
-import { rolesApi } from '../../api/security';
 import { departmentMembersApi } from '../../api/departmentMembers';
 import { getApiError } from '../../api/client';
 
@@ -17,13 +15,11 @@ import { getApiError } from '../../api/client';
 export function AddDepartmentMemberModal({
                                              tenantId,
                                              departmentId,
-                                             existingUserIds,
                                              onClose,
                                              onAdded,
                                          }: {
     tenantId: string;
     departmentId: string;
-    existingUserIds: string[];
     onClose: () => void;
     onAdded: () => void;
 }) {
@@ -31,19 +27,15 @@ export function AddDepartmentMemberModal({
     const [roleId, setRoleId] = useState('');
 
     // Active tenant members not already in this department.
-    const { data: members } = useQuery({
-        queryKey: ['members', tenantId],
-        queryFn: () => membersApi.getByTenant(tenantId),
+    const { data: availableMembers = [] } = useQuery({
+        queryKey: ['department-members', departmentId, 'candidates'],
+        queryFn: () => departmentMembersApi.getCandidates(tenantId, departmentId),
     });
-
-    const availableMembers = (members ?? []).filter(
-        (m) => m.status === 'Active' && !existingUserIds.includes(m.userId)
-    );
 
     // Roles defined in this department.
     const { data: roles } = useQuery({
-        queryKey: ['roles', departmentId],
-        queryFn: () => rolesApi.getByDepartment(tenantId, departmentId),
+        queryKey: ['department-members', departmentId, 'roles'],
+        queryFn: () => departmentMembersApi.getRoles(tenantId, departmentId),
     });
 
     const add = useMutation({

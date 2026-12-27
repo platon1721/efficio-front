@@ -53,7 +53,7 @@ export function DashboardPage() {
         <div className="space-y-6">
             <PageHeader icon={LayoutDashboard} tone="emerald" title={`${greeting()}, ${name}`} subtitle={`${today}${where}`} subtitleIcon={CalendarDays} />
 
-            {!tenantId ? (
+            {!tenant ? (
                 <EmptyState icon={LayoutDashboard} text="You don't belong to a department yet. Your tasks and feedback show up here once you do." />
             ) : (
                 <>
@@ -62,7 +62,7 @@ export function DashboardPage() {
                     <div className="grid gap-4 lg:grid-cols-3">
                         {hasTasks && <MyTasksCard tasks={tasks} userId={user?.id} loading={tasksLoading} className="lg:col-span-2" />}
                         <QuickLinksCard
-                            tenantId={tenantId}
+                            tenant={tenant}
                             canAddTask={canAnywhere(tenant, Permissions.tasks.create)}
                             canAddFeedback={!!activeDepartment && hasPermission(Permissions.feedback.create)}
                         />

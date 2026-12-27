@@ -1,16 +1,15 @@
 import { Overlay } from '../../components/ui';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { ClipboardList, X, CalendarClock, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
-import { departmentsApi } from '../../api/departments';
-import { departmentMembersApi } from '../../api/departmentMembers';
-import { membersApi } from '../../api/members';
+import { directoryApi } from '../../api/directory';
+import { withKnownPeople } from '../../components/tasks/withKnownPeople';
 import { tasksApi } from '../../api/tasks';
 import { getApiError } from '../../api/client';
 import type { RepeatScope, Task, TaskPriority } from '../../types/api';
 import { RepeatScopeDialog } from '../../components/tasks/RepeatScopeDialog';
-import { PeoplePicker, type PersonOption } from '../../components/tasks/PeoplePicker';
+import { PeoplePicker } from '../../components/tasks/PeoplePicker';
 import { toLocalInput, fromLocalInput, formatDateTime } from '../../utils/dateTime';
 
 export type TaskFormMode =
@@ -24,9 +23,6 @@ export interface FeedbackSource {
     body: string;
     departmentIds: string[];
 }
-
-const personName = (p: { firstName?: string; lastName?: string; email: string }) =>
-    `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || p.email;
 
 /**
  * Create a task (one copy per chosen department), create a subtask (parent's
@@ -67,31 +63,26 @@ export function TaskFormModal({
     const singleDepartment = departmentIds.length === 1 ? departmentIds[0] : undefined;
     const canPickAssignees = !!singleDepartment && !isContainer;
 
-    const { data: departments = [] } = useQuery({
-        queryKey: ['departments', tenantId],
-        queryFn: () => departmentsApi.getAll(tenantId),
+    const { data: departmentOptions = [] } = useQuery({
+        queryKey: ['directory', tenantId, 'departments'],
+        queryFn: () => directoryApi.departments(tenantId),
         enabled: !isSubTask && !editing,
     });
 
-    const { data: departmentMembers = [] } = useQuery({
-        queryKey: ['department-members', tenantId, singleDepartment],
-        queryFn: () => departmentMembersApi.getByDepartment(tenantId, singleDepartment!),
+    const { data: departmentPeople = [] } = useQuery({
+        queryKey: ['directory', tenantId, 'people', singleDepartment],
+        queryFn: () => directoryApi.people(tenantId, singleDepartment!),
         enabled: canPickAssignees,
     });
 
-    const { data: tenantMembers = [] } = useQuery({
-        queryKey: ['members', tenantId],
-        queryFn: () => membersApi.getByTenant(tenantId),
+    const { data: people = [] } = useQuery({
+        queryKey: ['directory', tenantId, 'people'],
+        queryFn: () => directoryApi.people(tenantId),
     });
 
-    const departmentOptions: PersonOption[] = departments.map((d) => ({ id: d.id, name: d.name }));
-    const assigneeOptions: PersonOption[] = useMemo(
-        () => departmentMembers.map((m) => ({ id: m.userId, name: personName(m) })),
-        [departmentMembers],
-    );
-    const reviewerOptions = tenantMembers
-        .filter((m) => m.status === 'Active' && !assigneeIds.includes(m.userId))
-        .map((m) => ({ id: m.userId, name: personName(m) }));
+    const reviewer = editing?.reviewer ?? parent?.reviewer;
+    const assigneeOptions = withKnownPeople(departmentPeople, editing?.assignees ?? []);
+    const reviewerOptions = withKnownPeople(people, reviewer ? [reviewer] : []).filter((p) => !assigneeIds.includes(p.id));
 
     // A repeat (or a subtask of one) asks whether later repeats change too.
     const repeating = !!(editing?.isRecurring || parent?.isRecurring);
