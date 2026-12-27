@@ -14,6 +14,7 @@ export function ContextSelector() {
     const {
         context,
         isAllContexts,
+        canSwitchContext,
         activeTenant,
         activeDepartment,
         selectAllContexts,
@@ -62,21 +63,30 @@ export function ContextSelector() {
             ? `${activeTenant.name}${activeDepartment ? ` · ${activeDepartment.roleName}` : ''}`
             : undefined;
 
+    const label = (
+        <>
+            {isAllContexts ? (
+                <Globe className="h-4 w-4 text-gray-500" />
+            ) : (
+                <Building2 className="h-4 w-4 text-brand-600" />
+            )}
+            <span className="flex flex-col items-start leading-tight">
+          <span className="text-sm font-medium text-gray-900">{triggerLabel}</span>
+                {triggerSub && <span className="text-[11px] text-gray-500">{triggerSub}</span>}
+        </span>
+        </>
+    );
+
+    // One department: shown, but there is nothing to switch to.
+    if (!canSwitchContext) return <div className="flex items-center gap-2 px-1 py-2">{label}</div>;
+
     return (
         <div className="relative" ref={ref}>
             <button
                 onClick={() => setOpen((o) => !o)}
                 className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 hover:border-gray-300"
             >
-                {isAllContexts ? (
-                    <Globe className="h-4 w-4 text-gray-500" />
-                ) : (
-                    <Building2 className="h-4 w-4 text-brand-600" />
-                )}
-                <span className="flex flex-col items-start leading-tight">
-          <span className="text-sm font-medium text-gray-900">{triggerLabel}</span>
-                    {triggerSub && <span className="text-[11px] text-gray-500">{triggerSub}</span>}
-        </span>
+                {label}
                 <ChevronDown className="h-4 w-4 text-gray-400" />
             </button>
 

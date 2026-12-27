@@ -382,6 +382,20 @@ export interface Feedback {
     linkedTaskStatus?: TaskStatus;
     /** The user may close and delete it. */
     canManage: boolean;
+    /** The user may give or change the official response. */
+    canRespond: boolean;
+    /** The user wrote it and nobody has reviewed it yet. */
+    canEdit: boolean;
+    /** The department's official answer. */
+    response?: string;
+    respondedByName?: string;
+    respondedAt?: string;
+}
+
+export interface UpdateFeedbackRequest {
+    title: string;
+    body: string;
+    tags: string[];
 }
 
 export interface CreateFeedbackRequest {

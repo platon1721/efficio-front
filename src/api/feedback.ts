@@ -1,5 +1,5 @@
 import api from './client';
-import type { Feedback, CreateFeedbackRequest, FeedbackComment } from '../types/api';
+import type { Feedback, CreateFeedbackRequest, FeedbackComment, UpdateFeedbackRequest } from '../types/api';
 
 export const feedbackApi = {
     getByTenant: async (tenantId: string): Promise<Feedback[]> => {
@@ -14,6 +14,18 @@ export const feedbackApi = {
 
     create: async (tenantId: string, payload: CreateFeedbackRequest): Promise<Feedback> => {
         const { data } = await api.post<Feedback>(`/tenants/${tenantId}/feedback`, payload);
+        return data;
+    },
+
+    /** The author's corrections, until someone has reviewed it. */
+    update: async (tenantId: string, id: string, payload: UpdateFeedbackRequest): Promise<Feedback> => {
+        const { data } = await api.put<Feedback>(`/tenants/${tenantId}/feedback/${id}`, payload);
+        return data;
+    },
+
+    /** Gives or changes the official response. */
+    respond: async (tenantId: string, id: string, response: string): Promise<Feedback> => {
+        const { data } = await api.put<Feedback>(`/tenants/${tenantId}/feedback/${id}/response`, { response });
         return data;
     },
 

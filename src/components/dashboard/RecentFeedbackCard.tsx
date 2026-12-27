@@ -17,7 +17,7 @@ export function RecentFeedbackCard({ items, loading, className }: { items: Feedb
             viewAll="/feedback"
             className={className}
         >
-            {newCount > 0 && <p className="-mt-2 mb-3 text-xs text-gray-500">{newCount} new, not opened yet</p>}
+            {newCount > 0 && <p className="-mt-2 mb-3 text-xs text-gray-500">{newCount} new, not reviewed yet</p>}
             {loading ? <DashEmpty>Loading…</DashEmpty> : recent.length === 0 ? (
                 <DashEmpty>No feedback yet.</DashEmpty>
             ) : (

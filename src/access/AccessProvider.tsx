@@ -25,6 +25,9 @@ interface AccessContextValue {
     /** True when in the global overview (view-only, no per-department actions). */
     isAllContexts: boolean;
 
+    /** False when the user works in one department, which is then always active. */
+    canSwitchContext: boolean;
+
     /** Switch to the global overview. */
     selectAllContexts: () => void;
     /** Switch to a specific department (enables actions there). */
@@ -61,6 +64,11 @@ function loadStoredContext(): ActiveContext {
     return { type: 'all' };
 }
 
+function findOnlyDepartment(context: MyContext | undefined): ActiveContext | null {
+    const all = (context?.tenants ?? []).flatMap((t) => t.workDepartments.map((d) => ({ tenantId: t.tenantId, departmentId: d.departmentId })));
+    return all.length === 1 ? { type: 'department', ...all[0] } : null;
+}
+
 export function AccessProvider({ children }: { children: ReactNode }) {
     const { user } = useAuth();
 
@@ -74,10 +82,14 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         retry: false,
     });
 
-    const [activeContext, setActiveContext] = useState<ActiveContext>(loadStoredContext);
+    const [chosenContext, setChosenContext] = useState<ActiveContext>(loadStoredContext);
+
+    // With one department there is nothing to choose: it is always the active one.
+    const onlyDepartment = findOnlyDepartment(context);
+    const activeContext = onlyDepartment ?? chosenContext;
 
     const persist = (ctx: ActiveContext) => {
-        setActiveContext(ctx);
+        setChosenContext(ctx);
         localStorage.setItem(CONTEXT_KEY, JSON.stringify(ctx));
     };
 
@@ -132,6 +144,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         isGodAdmin: context?.user.isGodAdmin ?? false,
         activeContext,
         isAllContexts: activeContext.type === 'all',
+        canSwitchContext: !onlyDepartment,
         selectAllContexts,
         selectDepartment,
         activeTenant,

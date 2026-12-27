@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, Building2, Tag, CheckCircle2, Clock, User, Trash2, Target, Pencil, ShieldCheck, Lock, UserPlus, ListPlus, ListChecks } from 'lucide-react';
+import { X, Building2, Tag, CheckCircle2, Clock, User, Trash2, Target, Pencil, ShieldCheck, Lock, UserPlus, ListPlus, ListChecks, BadgeCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../auth/AuthProvider';
 import { feedbackApi } from '../../api/feedback';
@@ -12,6 +12,8 @@ import {
     DetailModal, DetailSection, IconButton, ActionButton, InfoRow, InfoList, SideHeading, ActivityItem, StatusPill, Chip,
     Discussion,
 } from '../../components/ui';
+import { OfficialResponse } from '../../components/feedbacks/OfficialResponse';
+import { EditFeedbackDialog } from './EditFeedbackDialog';
 import { TaskComposer } from '../tasks/TaskComposer';
 import { useAccess } from '../../access/AccessProvider';
 import { Permissions, canAnywhere } from '../../access/permissions';
@@ -21,7 +23,7 @@ const taskStatusLabel: Record<string, string> = {
 };
 
 /**
- * Feedback detail in the shared DetailModal. Opening it marks the item Reviewed (server-side, first time).
+ * Feedback detail in the shared DetailModal. When a manager opens it, the item becomes Reviewed (server-side, first time).
  * Shows description, departments, tags, an Info panel, a simple activity trail
  * derived from the timestamps, and comments. Reviewed items can be closed.
  */
@@ -42,10 +44,11 @@ export function FeedbackDetailModal({
     const { user } = useAuth();
     const navigate = useNavigate();
     const [creatingTask, setCreatingTask] = useState(false);
+    const [editing, setEditing] = useState(false);
     const { context } = useAccess();
     const canCreateTask = canAnywhere(context?.tenants.find((t) => t.tenantId === tenantId), Permissions.tasks.create);
 
-    // Fetching by id marks it Reviewed on the server.
+    // Fetching by id marks it Reviewed on the server, if the user manages the feedback.
     const { data: f, isLoading, isSuccess } = useQuery({
         queryKey: ['feedback', tenantId, feedbackId],
         queryFn: () => feedbackApi.getById(tenantId, feedbackId),
@@ -61,6 +64,11 @@ export function FeedbackDetailModal({
         queryKey: ['feedback-comments', tenantId, feedbackId],
         queryFn: () => feedbackApi.getComments(tenantId, feedbackId),
     });
+
+    const refresh = () => {
+        queryClient.invalidateQueries({ queryKey: ['feedback', tenantId, feedbackId] });
+        onChanged();
+    };
 
     const close = useMutation({
         mutationFn: () => feedbackApi.close(tenantId, feedbackId),
@@ -115,6 +123,7 @@ export function FeedbackDetailModal({
             title={f?.title ?? 'Feedback'}
             actions={
                 <>
+                    {f?.canEdit && <IconButton title="Edit" onClick={() => setEditing(true)}><Pencil className="h-4 w-4" /></IconButton>}
                     {f?.canManage && (
                         <IconButton
                             title="Delete"
@@ -140,6 +149,8 @@ export function FeedbackDetailModal({
                             {f.tags.map((t) => <Chip key={t} icon={Tag}>{t}</Chip>)}
                         </div>
                     )}
+
+                    <OfficialResponse tenantId={tenantId} feedback={f} onChanged={refresh} />
 
                     {f.linkedTaskStatus === 'Draft' && (
                         <p className="flex items-center gap-3 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm text-stone-700">
@@ -215,7 +226,7 @@ export function FeedbackDetailModal({
                                 who={f.authorName ?? 'Someone'}
                                 what="added the feedback"
                                 when={timeAgo(f.createdAt)}
-                                last={!f.reviewedAt && !f.closedAt}
+                                last={!f.reviewedAt && !f.respondedAt && !f.closedAt}
                             />
                             {f.reviewedAt && (
                                 <ActivityItem
@@ -224,6 +235,16 @@ export function FeedbackDetailModal({
                                     who={f.reviewedByName ?? 'Someone'}
                                     what="reviewed it"
                                     when={timeAgo(f.reviewedAt)}
+                                    last={!f.respondedAt && !f.closedAt}
+                                />
+                            )}
+                            {f.respondedAt && (
+                                <ActivityItem
+                                    icon={<BadgeCheck className="h-3.5 w-3.5 text-violet-600" />}
+                                    ring="bg-violet-50"
+                                    who={f.respondedByName ?? 'Someone'}
+                                    what="responded"
+                                    when={timeAgo(f.respondedAt)}
                                     last={!f.closedAt}
                                 />
                             )}
@@ -242,6 +263,9 @@ export function FeedbackDetailModal({
                 </>
             )}
         >
+            {f && editing && (
+                <EditFeedbackDialog tenantId={tenantId} feedback={f} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh(); }} />
+            )}
             {f && creatingTask && (
                 <TaskComposer
                     tenantId={tenantId}

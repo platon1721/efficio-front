@@ -1,4 +1,4 @@
-import { Building2, Tag, ListChecks } from 'lucide-react';
+import { Building2, Tag, ListChecks, BadgeCheck } from 'lucide-react';
 import type { Feedback } from '../../types/api';
 import { ListCard, AsidePerson, Avatar, Chip } from '../ui';
 import { statusConfig } from './FeedbackStatusConfig';
@@ -18,6 +18,7 @@ export function FeedbackCard({ feedback, timeAgo, onOpen }: {
             onOpen={onOpen}
             meta={
                 <>
+                    {feedback.response && <Chip icon={BadgeCheck} tone="violet">Responded</Chip>}
                     {feedback.linkedTaskStatus && (
                         <Chip icon={ListChecks} tone="emerald" title={feedback.linkedTaskTitle}>
                             Task {feedback.linkedTaskStatus === 'Completed' ? 'done' : feedback.linkedTaskStatus === 'Cancelled' ? 'cancelled' : feedback.linkedTaskStatus === 'Draft' ? 'being prepared' : 'in progress'}

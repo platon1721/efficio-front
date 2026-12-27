@@ -1,10 +1,11 @@
 import { Overlay } from '../../components/ui';
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { MessageSquarePlus, X, Plus, Building2 } from 'lucide-react';
+import { MessageSquarePlus, X, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { directoryApi } from '../../api/directory';
 import { feedbackApi } from '../../api/feedback';
+import { TagInput } from '../../components/feedbacks/TagInput';
 import { getApiError } from '../../api/client';
 
 /**
@@ -57,14 +58,6 @@ export function CreateFeedbackModal({
             prev.includes(id) ? prev.filter((d) => d !== id) : [...prev, id]
         );
     };
-
-    const addTag = () => {
-        const t = tagInput.trim();
-        if (t && !tags.includes(t)) setTags([...tags, t]);
-        setTagInput('');
-    };
-
-    const removeTag = (t: string) => setTags(tags.filter((x) => x !== t));
 
     const canSubmit = title.trim() && body.trim() && departmentIds.length > 0;
 
@@ -143,42 +136,7 @@ export function CreateFeedbackModal({
                         </div>
                     </div>
 
-                    {/* Tags */}
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700">
-                            Tags <span className="text-gray-400">(optional)</span>
-                        </label>
-                        <div className="mt-1.5 flex gap-2">
-                            <input
-                                value={tagInput}
-                                onChange={(e) => setTagInput(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') { e.preventDefault(); addTag(); }
-                                }}
-                                placeholder="e.g. lane 2, jam…"
-                                className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
-                            />
-                            <button
-                                type="button"
-                                onClick={addTag}
-                                className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
-                            >
-                                <Plus className="h-4 w-4" /> Add
-                            </button>
-                        </div>
-                        {tags.length > 0 && (
-                            <div className="mt-2 flex flex-wrap gap-1.5">
-                                {tags.map((t) => (
-                                    <span key={t} className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
-                    {t}
-                                        <button onClick={() => removeTag(t)} className="text-gray-400 hover:text-gray-600">
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                    <TagInput tags={tags} onChange={setTags} onTyping={setTagInput} />
                 </div>
 
                 <div className="flex justify-end gap-2 border-t border-gray-100 px-5 py-4">
