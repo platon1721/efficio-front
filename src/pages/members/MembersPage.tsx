@@ -8,6 +8,8 @@ import { Breadcrumb } from '../../components/detail';
 import { InviteUserModal } from './InviteUserModal';
 import { Permissions } from '../../access/permissions';
 import { usePermissions } from '../../access/usePermissions';
+import { useAuth } from '../../auth/AuthProvider';
+import { MemberActions } from './MemberActions';
 
 export function MembersPage() {
     const { tenantId } = useParams<{ tenantId: string }>();
@@ -20,7 +22,9 @@ export function MembersPage() {
         enabled: !!tenantId,
     });
 
+    const { user } = useAuth();
     const { can } = usePermissions(tenant?.rootDepartmentId);
+    const canManage = can(Permissions.members.manage);
 
     const { data: members, isLoading } = useQuery({
         queryKey: ['members', tenantId],
@@ -64,6 +68,7 @@ export function MembersPage() {
                             <th className="px-5 py-3 text-left text-xs font-medium uppercase text-gray-500">User</th>
                             <th className="px-5 py-3 text-left text-xs font-medium uppercase text-gray-500">Status</th>
                             <th className="px-5 py-3 text-left text-xs font-medium uppercase text-gray-500">Roles</th>
+                            {canManage && <th className="px-5 py-3 text-right text-xs font-medium uppercase text-gray-500">Actions</th>}
                         </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
@@ -91,7 +96,9 @@ export function MembersPage() {
                           className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
                               member.status === 'Active'
                                   ? 'bg-green-50 text-green-700'
-                                  : 'bg-gray-100 text-gray-600'
+                                  : member.status === 'Suspended'
+                                      ? 'bg-amber-50 text-amber-700'
+                                      : 'bg-gray-100 text-gray-600'
                           }`}
                       >
                         {member.status}
@@ -115,6 +122,11 @@ export function MembersPage() {
                                             <span className="text-sm text-gray-400">No roles</span>
                                         )}
                                     </td>
+                                    {canManage && (
+                                        <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                                            {member.userId !== user?.id && <MemberActions tenantId={tenantId!} member={member} />}
+                                        </td>
+                                    )}
                                 </tr>
                             );
                         })}

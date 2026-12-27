@@ -10,3 +10,4 @@ export * from './Avatar';
 export * from './DetailModal';
 export * from './Overlay';
 export * from './Discussion';
+export * from './EditDialog';

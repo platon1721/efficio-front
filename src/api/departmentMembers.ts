@@ -9,6 +9,7 @@ export const departmentMembersApi = {
         return data;
     },
 
+    /** Also changes the role of someone who already works here. */
     add: async (tenantId: string, departmentId: string, userId: string, roleId: string): Promise<void> => {
         await api.post(`/tenants/${tenantId}/departments/${departmentId}/members`, { userId, roleId });
     },

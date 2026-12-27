@@ -119,6 +119,8 @@ export interface CreateDepartmentTypeRequest {
     description?: string;
 }
 
+export type UpdateDepartmentTypeRequest = CreateDepartmentTypeRequest;
+
 export interface DepartmentLink {
     id: string;
     tenantRootDepartmentId: string;
@@ -152,30 +154,10 @@ export interface Permission {
     key: string;
     name?: string;
     isActive: boolean;
-}
-
-export interface Role {
-    id: string;
-    tenantRootDepartmentId: string;
-    departmentId: string;
-    name: string;
-    description?: string;
-    departmentName?: string;
-}
-
-export interface RoleWithPermissions extends Role {
-    permissions: Permission[];
-}
-
-export interface CreateRoleRequest {
-    departmentId: string;
-    name: string;
-    description?: string;
-}
-
-export interface UpdateRoleRequest {
-    name: string;
-    description?: string;
+    /** Ordinary work: can be given by someone who doesn't have it. */
+    isEveryday: boolean;
+    /** Running the company itself: only an owner gives or takes it. */
+    isAdministrative: boolean;
 }
 
 // ==================== Errors ====================
@@ -229,6 +211,7 @@ export interface MyContext {
 
 export interface MyPermissions {
     departmentId: string;
+    isOwner: boolean;
     permissions: string[];
 }
 
@@ -265,6 +248,8 @@ export interface DepartmentMember {
     lastName?: string;
     roleId: string;
     roleName: string;
+    /** Why the user may not change this person's role; null when they may. */
+    whyNotChange?: string | null;
 }
 
 // ==================== Roles ====================
@@ -277,6 +262,11 @@ export interface Role {
     departmentName?: string;
     appliesToSubtree: boolean;
     fullAccess: boolean;
+    /** The user may change this role, or give it to someone; the reasons when not. */
+    canEdit: boolean;
+    canAssign: boolean;
+    whyNotEdit?: string | null;
+    whyNotAssign?: string | null;
 }
 
 export interface RoleWithPermissions extends Role {

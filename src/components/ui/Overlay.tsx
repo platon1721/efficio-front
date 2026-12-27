@@ -47,7 +47,8 @@ export function Overlay({
 
     return (
         <div
-            className={`fixed inset-0 ${layer} flex items-center justify-center bg-black/30 p-4`}
+            // m-0: a page's spacing between blocks must not shrink the backdrop.
+            className={`fixed inset-0 m-0! ${layer} flex items-center justify-center bg-black/30 p-4`}
             // Only a press that starts AND ends on the backdrop closes: selecting
             // text in the window and releasing outside must not.
             onMouseDown={(e) => { pressedOnBackdrop.current = e.target === e.currentTarget; }}

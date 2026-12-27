@@ -7,6 +7,7 @@ import { getApiError } from '../../api/client';
 import { AddDepartmentMemberModal } from './AddDepartmentMemberModal';
 import { Permissions } from '../../access/permissions';
 import { usePermissions } from '../../access/usePermissions';
+import { rolesApi } from '../../api/security';
 
 /**
  * Members section for a department detail page: who holds a role here,
@@ -29,11 +30,32 @@ export function DepartmentMembersSection({
         queryFn: () => departmentMembersApi.getByDepartment(tenantId, departmentId),
     });
 
+    const { data: roles = [] } = useQuery({
+        queryKey: ['roles', departmentId],
+        queryFn: () => rolesApi.getByDepartment(tenantId, departmentId),
+        enabled: canAssign,
+    });
+
+    const refresh = () => {
+        queryClient.invalidateQueries({ queryKey: ['department-members', departmentId] });
+        queryClient.invalidateQueries({ queryKey: ['members', tenantId] });
+        // It may have been the user's own role.
+        queryClient.invalidateQueries({ queryKey: ['my-permissions'] });
+        queryClient.invalidateQueries({ queryKey: ['my-context'] });
+    };
+
+    const changeRole = useMutation({
+        mutationFn: ({ userId, roleId }: { userId: string; roleId: string }) =>
+            departmentMembersApi.add(tenantId, departmentId, userId, roleId),
+        onSuccess: () => { toast.success('Role changed'); refresh(); },
+        onError: (error) => toast.error(getApiError(error).detail ?? 'Failed to change the role'),
+    });
+
     const remove = useMutation({
         mutationFn: (userId: string) => departmentMembersApi.remove(tenantId, departmentId, userId),
         onSuccess: () => {
             toast.success('Member removed');
-            queryClient.invalidateQueries({ queryKey: ['department-members', departmentId] });
+            refresh();
         },
         onError: (error) => toast.error(getApiError(error).detail ?? 'Failed to remove'),
     });
@@ -73,10 +95,21 @@ export function DepartmentMembersSection({
                                     {name && <div className="text-sm font-medium text-gray-900">{name}</div>}
                                     <div className="text-sm text-gray-500">{m.email}</div>
                                 </div>
-                                <span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
-                  {m.roleName}
-                </span>
-                                {canAssign && (
+                                {canAssign && !m.whyNotChange ? (
+                                    <select
+                                        aria-label={`Role of ${m.email}`}
+                                        value={m.roleId}
+                                        disabled={changeRole.isPending}
+                                        onChange={(e) => changeRole.mutate({ userId: m.userId, roleId: e.target.value })}
+                                        className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-700 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                                    >
+                                        {!roles.some((r) => r.id === m.roleId) && <option value={m.roleId}>{m.roleName}</option>}
+                                        {roles.map((r) => <option key={r.id} value={r.id} disabled={!r.canAssign}>{r.name}</option>)}
+                                    </select>
+                                ) : (
+                                    <span title={(canAssign && m.whyNotChange) || undefined} className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">{m.roleName}</span>
+                                )}
+                                {canAssign && !m.whyNotChange && (
                                     <button
                                         onClick={() => { if (confirm(`Remove ${m.email} from this department?`)) remove.mutate(m.userId); }}
                                         className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
@@ -102,7 +135,7 @@ export function DepartmentMembersSection({
                     onClose={() => setShowAdd(false)}
                     onAdded={() => {
                         setShowAdd(false);
-                        queryClient.invalidateQueries({ queryKey: ['department-members', departmentId] });
+                        refresh();
                     }}
                 />
             )}

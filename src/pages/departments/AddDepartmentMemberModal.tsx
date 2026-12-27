@@ -102,7 +102,7 @@ export function AddDepartmentMemberModal({
                         >
                             <option value="">Select a role…</option>
                             {(roles ?? []).map((r) => (
-                                <option key={r.id} value={r.id}>{r.name}</option>
+                                <option key={r.id} value={r.id} disabled={!r.canAssign}>{r.name}</option>
                             ))}
                         </select>
                         {(roles ?? []).length === 0 && (

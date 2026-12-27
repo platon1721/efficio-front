@@ -15,5 +15,9 @@ export function usePermissions(departmentId: string | undefined) {
         enabled: !!departmentId && !!user,
         staleTime: 60 * 1000,
     });
-    return { can: (key: string) => data?.permissions.includes(key) ?? false };
+    return {
+        can: (key: string) => data?.permissions.includes(key) ?? false,
+        /** An owner of the company, or a platform admin. */
+        isOwner: data?.isOwner ?? false,
+    };
 }

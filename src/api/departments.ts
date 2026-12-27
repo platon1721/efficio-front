@@ -5,6 +5,7 @@ import type {
     UpdateDepartmentRequest,
     DepartmentType,
     CreateDepartmentTypeRequest,
+    UpdateDepartmentTypeRequest,
     DepartmentLink,
     CreateDepartmentLinkRequest,
 } from '../types/api';
@@ -48,6 +49,11 @@ export const departmentTypesApi = {
 
     create: async (tenantId: string, request: CreateDepartmentTypeRequest): Promise<DepartmentType> => {
         const { data } = await api.post<DepartmentType>(`/tenants/${tenantId}/department-types`, request);
+        return data;
+    },
+
+    update: async (tenantId: string, id: string, request: UpdateDepartmentTypeRequest): Promise<DepartmentType> => {
+        const { data } = await api.put<DepartmentType>(`/tenants/${tenantId}/department-types/${id}`, request);
         return data;
     },
 

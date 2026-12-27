@@ -23,7 +23,7 @@ const sectionKey = (permission: Permission) => permission.key.split('.')[0];
  * Splits permissions by what they are about ("tasks.create" → Tasks). A new
  * kind of permission shows up at the end under its own key until it is named above.
  */
-export function groupPermissions(permissions: Permission[]): PermissionSection[] {
+function groupPermissions(permissions: Permission[]): PermissionSection[] {
     const unknown = [...new Set(permissions.map(sectionKey))]
         .filter((key) => !known.some((s) => s.key === key))
         .sort()
@@ -37,4 +37,29 @@ export function groupPermissions(permissions: Permission[]): PermissionSection[]
                 .sort((a, b) => a.key.localeCompare(b.key)),
         }))
         .filter((section) => section.permissions.length > 0);
+}
+
+export interface PermissionArea {
+    title: string;
+    description: string;
+    administrative: boolean;
+    sections: PermissionSection[];
+}
+
+/** Work permissions, handed out by whoever manages roles, and administration, which stays with the owner. */
+export function splitPermissions(permissions: Permission[]): PermissionArea[] {
+    return [
+        {
+            title: 'Work',
+            description: 'Anyone who manages roles can give these in their department.',
+            administrative: false,
+            sections: groupPermissions(permissions.filter((p) => !p.isAdministrative)),
+        },
+        {
+            title: 'Administration',
+            description: 'Only the owner of the company can give these.',
+            administrative: true,
+            sections: groupPermissions(permissions.filter((p) => p.isAdministrative)),
+        },
+    ].filter((area) => area.sections.length > 0);
 }

@@ -2,18 +2,20 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { departmentTypesApi } from '../../api/departments';
 import { getApiError } from '../../api/client';
-import type { CreateDepartmentTypeRequest } from '../../types/api';
+import type { CreateDepartmentTypeRequest, DepartmentType } from '../../types/api';
 import { tenantsApi } from '../../api/tenants';
 import { Permissions } from '../../access/permissions';
 import { usePermissions } from '../../access/usePermissions';
+import { EditDialog } from '../../components/ui';
 
 export function DepartmentTypesPage() {
     const { tenantId } = useParams<{ tenantId: string }>();
     const [showCreate, setShowCreate] = useState(false);
+    const [editing, setEditing] = useState<DepartmentType | null>(null);
     const queryClient = useQueryClient();
 
     // Types are shared by the whole company, so the right is checked at its root.
@@ -68,6 +70,19 @@ export function DepartmentTypesPage() {
                 />
             )}
 
+            {editing && (
+                <EditDialog
+                    title="Edit department type"
+                    name={editing.name}
+                    description={editing.description}
+                    onClose={() => setEditing(null)}
+                    onSave={async (values) => {
+                        await departmentTypesApi.update(tenantId!, editing.id, values);
+                        await queryClient.invalidateQueries();
+                    }}
+                />
+            )}
+
             {isLoading ? (
                 <p className="text-sm text-gray-500">Loading...</p>
             ) : types && types.length > 0 ? (
@@ -87,12 +102,22 @@ export function DepartmentTypesPage() {
                                 <td className="px-5 py-3 text-sm text-gray-500">{type.description ?? '—'}</td>
                                 <td className="px-5 py-3 text-right">
                                     {canManage && (
-                                        <button
-                                            onClick={() => { if (confirm(`Delete type "${type.name}"?`)) deleteMutation.mutate(type.id); }}
-                                            className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </button>
+                                        <>
+                                            <button
+                                                aria-label={`Edit ${type.name}`}
+                                                onClick={() => setEditing(type)}
+                                                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                                            >
+                                                <Pencil className="h-4 w-4" />
+                                            </button>
+                                            <button
+                                                aria-label={`Delete ${type.name}`}
+                                                onClick={() => { if (confirm(`Delete type "${type.name}"?`)) deleteMutation.mutate(type.id); }}
+                                                className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </>
                                     )}
                                 </td>
                             </tr>

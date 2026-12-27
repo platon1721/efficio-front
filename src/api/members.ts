@@ -10,4 +10,18 @@ export const membersApi = {
     inviteByEmail: async (tenantId: string, email: string): Promise<void> => {
         await api.post(`/tenants/${tenantId}/memberships/invite-by-email`, { email });
     },
+
+    /** They keep their roles but can't use the company until activated. */
+    suspend: async (tenantId: string, userId: string): Promise<void> => {
+        await api.post(`/tenants/${tenantId}/memberships/${userId}/suspend`);
+    },
+
+    activate: async (tenantId: string, userId: string): Promise<void> => {
+        await api.post(`/tenants/${tenantId}/memberships/${userId}/activate`);
+    },
+
+    /** Removes the person and their roles, or takes back an invitation. */
+    remove: async (tenantId: string, userId: string): Promise<void> => {
+        await api.delete(`/tenants/${tenantId}/memberships/${userId}`);
+    },
 };

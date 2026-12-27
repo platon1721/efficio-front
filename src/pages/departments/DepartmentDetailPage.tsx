@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { Network, Shield, Users, Trash2, Plus } from 'lucide-react';
+import { Network, Shield, Users, Trash2, Plus, Pencil } from 'lucide-react';
 import { tenantsApi } from '../../api/tenants';
 import { departmentsApi, departmentTypesApi, departmentLinksApi } from '../../api/departments';
 import { getApiError } from '../../api/client';
@@ -11,12 +11,14 @@ import { Breadcrumb, DetailHeader, StatCard, SectionCard } from '../../component
 import type { CreateDepartmentRequest } from '../../types/api';
 import { Permissions } from '../../access/permissions';
 import { usePermissions } from '../../access/usePermissions';
+import { EditDepartmentDialog } from './EditDepartmentDialog';
 
 export function DepartmentDetailPage() {
     const { tenantId, departmentId } = useParams<{ tenantId: string; departmentId: string }>();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [showCreate, setShowCreate] = useState(false);
+    const [editing, setEditing] = useState(false);
     const { can } = usePermissions(departmentId);
 
     const { data: tenant } = useQuery({
@@ -72,18 +74,35 @@ export function DepartmentDetailPage() {
                 initials={department.name.slice(0, 2).toUpperCase()}
                 title={department.name}
                 subtitle={department.departmentTypeName ?? undefined}
-                actions={can(Permissions.departments.delete) && tenant && department.id !== tenant.rootDepartmentId && (
-                    <button
-                        onClick={() => {
-                            if (confirm(`Delete department "${department.name}"?`)) deleteMutation.mutate();
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-                    >
-                        <Trash2 className="h-4 w-4" />
-                        Delete
-                    </button>
-                )}
+                actions={
+                    <>
+                        {can(Permissions.departments.edit) && (
+                            <button
+                                onClick={() => setEditing(true)}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                            >
+                                <Pencil className="h-4 w-4" />
+                                Edit
+                            </button>
+                        )}
+                        {can(Permissions.departments.delete) && tenant && department.id !== tenant.rootDepartmentId && (
+                            <button
+                                onClick={() => {
+                                    if (confirm(`Delete department "${department.name}"? People lose the roles they have in it.`)) deleteMutation.mutate();
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+                            >
+                                <Trash2 className="h-4 w-4" />
+                                Delete
+                            </button>
+                        )}
+                    </>
+                }
             />
+
+            {editing && types && (
+                <EditDepartmentDialog tenantId={tenantId!} department={department} types={types} onClose={() => setEditing(false)} />
+            )}
 
             {department.description && (
                 <p className="text-sm text-gray-600">{department.description}</p>
