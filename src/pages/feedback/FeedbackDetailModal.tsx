@@ -46,13 +46,15 @@ export function FeedbackDetailModal({
     const [creatingTask, setCreatingTask] = useState(false);
     const [editing, setEditing] = useState(false);
     const { context } = useAccess();
-    const canCreateTask = canAnywhere(context?.tenants.find((t) => t.tenantId === tenantId), Permissions.tasks.create);
+    const createsTasks = canAnywhere(context?.tenants.find((t) => t.tenantId === tenantId), Permissions.tasks.create);
 
     // Fetching by id marks it Reviewed on the server, if the user manages the feedback.
     const { data: f, isLoading, isSuccess } = useQuery({
         queryKey: ['feedback', tenantId, feedbackId],
         queryFn: () => feedbackApi.getById(tenantId, feedbackId),
+        retry: false,
     });
+    const canCreateTask = createsTasks && !!f?.canMakeTask;
 
     // The list is stale once we've opened (and possibly auto-reviewed) an item.
     useEffect(() => {
@@ -63,6 +65,7 @@ export function FeedbackDetailModal({
     const { data: comments } = useQuery({
         queryKey: ['feedback-comments', tenantId, feedbackId],
         queryFn: () => feedbackApi.getComments(tenantId, feedbackId),
+        enabled: !!f,
     });
 
     const refresh = () => {
@@ -137,7 +140,8 @@ export function FeedbackDetailModal({
                     <IconButton title="Close" onClick={onClose}><X className="h-4 w-4" /></IconButton>
                 </>
             }
-            loading={isLoading || !f}
+            loading={isLoading}
+            missing={!f && 'This feedback was deleted, or you no longer have access to it.'}
             sideClass={cfg?.bg}
             main={f && (
                 <>

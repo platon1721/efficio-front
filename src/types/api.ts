@@ -384,6 +384,8 @@ export interface Feedback {
     canManage: boolean;
     /** The user may give or change the official response. */
     canRespond: boolean;
+    /** The user handles it, so they may make a task from it (with the right to create tasks). */
+    canMakeTask: boolean;
     /** The user wrote it and nobody has reviewed it yet. */
     canEdit: boolean;
     /** The department's official answer. */
