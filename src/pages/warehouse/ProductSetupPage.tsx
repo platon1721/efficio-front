@@ -12,11 +12,26 @@ import type { ProductType, Unit, UnitDimension } from '../../types/api';
 import { formatAmount, parseAmount } from '../../utils/numbers';
 import { useProductData } from './useProductData';
 
-const dimensions: Record<UnitDimension, { label: string; base: string }> = {
-    Count: { label: 'Pieces', base: 'pieces' },
-    Mass: { label: 'Weight', base: 'g' },
-    Volume: { label: 'Volume', base: 'ml' },
+/** What a size can be written in; the first is what it is stored in. */
+const dimensions: Record<UnitDimension, { label: string; scales: { symbol: string; factor: number }[] }> = {
+    Count: { label: 'Pieces', scales: [{ symbol: 'pieces', factor: 1 }] },
+    Mass: { label: 'Weight', scales: [{ symbol: 'g', factor: 1 }, { symbol: 'kg', factor: 1000 }] },
+    Volume: { label: 'Volume', scales: [{ symbol: 'ml', factor: 1 }, { symbol: 'l', factor: 1000 }] },
 };
+
+/** The scale that reads best: 40 ml, but 30 l rather than 30000 ml. */
+function naturalScale(dimension: UnitDimension, size: number) {
+    const { scales } = dimensions[dimension];
+    return [...scales].reverse().find((s) => size >= s.factor) ?? scales[0];
+}
+
+function describeSize(unit: Unit) {
+    if (unit.factor === 1) return unit.symbol;
+    // A liter is said in milliliters: "l = 1 l" says nothing.
+    const natural = naturalScale(unit.dimension, unit.factor);
+    const scale = natural.factor === unit.factor ? dimensions[unit.dimension].scales[0] : natural;
+    return `${unit.symbol} = ${formatAmount(unit.factor / scale.factor)} ${scale.symbol}`;
+}
 
 /** What products are sorted and measured by. */
 export function ProductSetupPage() {
@@ -63,7 +78,7 @@ export function ProductSetupPage() {
                     <Row
                         key={u.id}
                         name={u.name}
-                        detail={`${u.symbol}${u.factor === 1 ? '' : ` = ${formatAmount(u.factor)} ${dimensions[u.dimension].base}`}`}
+                        detail={describeSize(u)}
                         onEdit={() => setUnit(u)}
                         onDelete={() => void remove(u.name, () => unitsApi.delete(tenantId, u.id))}
                     />
@@ -162,8 +177,15 @@ function TypeDialog({ tenantId, type, types, onSaved, onClose }: {
 function UnitDialog({ tenantId, unit, onSaved, onClose }: {
     tenantId: string; unit: Partial<Unit>; onSaved: () => Promise<unknown>; onClose: () => void;
 }) {
-    const initial = { name: unit.name ?? '', symbol: unit.symbol ?? '', dimension: unit.dimension ?? ('Count' as UnitDimension), size: unit.factor ? formatAmount(unit.factor) : '1' };
+    const [initial] = useState(() => {
+        const dimension: UnitDimension = unit.dimension ?? 'Count';
+        const factor = unit.factor ?? 1;
+        const scale = naturalScale(dimension, factor);
+        return { name: unit.name ?? '', symbol: unit.symbol ?? '', dimension, size: formatAmount(factor / scale.factor), scale: scale.symbol };
+    });
     const [f, setF] = useState(initial);
+    const { scales } = dimensions[f.dimension];
+    const scale = scales.find((s) => s.symbol === f.scale) ?? scales[0];
     const { saving, save } = useSave(onSaved, onClose);
     const size = parseAmount(f.size);
     const dirty = JSON.stringify(f) !== JSON.stringify(initial);
@@ -174,7 +196,7 @@ function UnitDialog({ tenantId, unit, onSaved, onClose }: {
             dirty={dirty}
             canSave={dirty && !!f.name.trim() && !!f.symbol.trim() && size !== null}
             saving={saving}
-            onSave={() => void save(() => unitsApi.save(tenantId, unit.id, { name: f.name.trim(), symbol: f.symbol.trim(), dimension: f.dimension, factor: size! }))}
+            onSave={() => void save(() => unitsApi.save(tenantId, unit.id, { name: f.name.trim(), symbol: f.symbol.trim(), dimension: f.dimension, factor: Number((size! * scale.factor).toFixed(6)) }))}
             onClose={onClose}
         >
             <div className="grid grid-cols-3 gap-3">
@@ -189,7 +211,10 @@ function UnitDialog({ tenantId, unit, onSaved, onClose }: {
             </div>
             <label className={formLabel}>
                 Measures
-                <select value={f.dimension} onChange={(e) => setF({ ...f, dimension: e.target.value as UnitDimension })} className={formInput}>
+                <select value={f.dimension} onChange={(e) => {
+                    const dimension = e.target.value as UnitDimension;
+                    setF({ ...f, dimension, scale: dimensions[dimension].scales[0].symbol });
+                }} className={formInput}>
                     {Object.entries(dimensions).map(([key, d]) => <option key={key} value={key}>{d.label}</option>)}
                 </select>
             </label>
@@ -198,7 +223,11 @@ function UnitDialog({ tenantId, unit, onSaved, onClose }: {
                 <div className="mt-1 flex items-center gap-2 text-sm text-gray-600">
                     <span className="shrink-0">1 {f.symbol.trim() || 'unit'} =</span>
                     <input inputMode="decimal" aria-label="Size of the unit" value={f.size} onChange={(e) => setF({ ...f, size: e.target.value })} className={`${formInput} mt-0! w-28!`} />
-                    <span>{dimensions[f.dimension].base}</span>
+                    {scales.length === 1 ? <span>{scale.symbol}</span> : (
+                        <select aria-label="Size is in" value={scale.symbol} onChange={(e) => setF({ ...f, scale: e.target.value })} className={`${formInput} mt-0! w-20!`}>
+                            {scales.map((s) => <option key={s.symbol} value={s.symbol}>{s.symbol}</option>)}
+                        </select>
+                    )}
                 </div>
             </div>
         </FormDialog>
