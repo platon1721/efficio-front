@@ -83,6 +83,70 @@ export interface UserTenantMembership {
     status: string;
 }
 
+// ==================== Warehouses ====================
+
+/** A warehouse is a department of the Warehouse type; the id is the department's. */
+export interface Warehouse {
+    id: string;
+    name: string;
+    description?: string;
+    /** The department, or the bigger warehouse, it belongs to. */
+    parentId?: string;
+    parentName?: string;
+    canWriteOff: boolean;
+    canManage: boolean;
+}
+
+// ==================== Products ====================
+
+export type UnitDimension = 'Count' | 'Mass' | 'Volume';
+
+export interface Unit {
+    id: string;
+    name: string;
+    symbol: string;
+    dimension: UnitDimension;
+    /** How many pieces, grams or milliliters one is. */
+    factor: number;
+}
+
+export type SaveUnitRequest = Omit<Unit, 'id'>;
+
+export interface ProductType {
+    id: string;
+    name: string;
+    parentTypeId?: string | null;
+}
+
+export type SaveProductTypeRequest = Omit<ProductType, 'id'>;
+
+export interface ProductComponent {
+    productId: string;
+    quantity: number;
+    unitId: string;
+}
+
+export interface Product {
+    id: string;
+    name: string;
+    description?: string | null;
+    instructions?: string | null;
+    productTypeId?: string | null;
+    /** The unit it is counted in. */
+    unitId: string;
+    /** How much one piece holds, e.g. 70 cl. */
+    contentQuantity?: number | null;
+    contentUnitId?: string | null;
+    barcode?: string | null;
+    /** Changes with the picture; none without one. */
+    imageVersion?: string | null;
+    isActive: boolean;
+    /** The recipe for one piece. Empty for something bought. */
+    components: ProductComponent[];
+}
+
+export type SaveProductRequest = Omit<Product, 'id' | 'imageVersion'>;
+
 // ==================== Departments ====================
 
 export interface Department {
@@ -112,6 +176,8 @@ export interface DepartmentType {
     tenantRootDepartmentId: string;
     name: string;
     description?: string;
+    /** "Warehouse" for the type that comes with the Warehouse module. */
+    kind: 'Standard' | 'Warehouse';
 }
 
 export interface CreateDepartmentTypeRequest {

@@ -11,3 +11,4 @@ export * from './DetailModal';
 export * from './Overlay';
 export * from './Discussion';
 export * from './EditDialog';
+export * from './FormDialog';

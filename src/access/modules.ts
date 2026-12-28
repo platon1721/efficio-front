@@ -4,11 +4,13 @@ import type { MyTenant } from '../types/api';
 export const Modules = {
     tasks: 'TASKS',
     feedback: 'FEEDBACK',
+    warehouse: 'WAREHOUSE',
 } as const;
 
 const moduleNames: Record<string, string> = {
     [Modules.tasks]: 'Tasks',
     [Modules.feedback]: 'Feedback',
+    [Modules.warehouse]: 'Warehouse',
 };
 
 /** Names of a company's modules; the always-on General isn't worth naming. */

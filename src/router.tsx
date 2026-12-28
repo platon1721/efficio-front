@@ -23,6 +23,10 @@ import { FeedbackPage} from "./pages/feedback/FeedbackPage";
 import { PlatformTenantsPage } from './pages/platform/PlatformTenantsPage';
 import { PlatformTenantPage } from './pages/platform/PlatformTenantPage';
 import { TasksPage } from './pages/tasks/TasksPage';
+import { WarehouseLayout } from './pages/warehouse/WarehouseLayout';
+import { WarehousePage } from './pages/warehouse/WarehousePage';
+import { ProductsPage } from './pages/warehouse/ProductsPage';
+import { ProductSetupPage } from './pages/warehouse/ProductSetupPage';
 
 export const router = createBrowserRouter([
     // Public routes
@@ -73,7 +77,17 @@ export const router = createBrowserRouter([
                     // Notifications link to /feedback?open=… — keep both paths working.
                     { path: '/feedback', element: <FeedbackPage /> },
                     // Tasks
-                    { path: 'tasks', element: <TasksPage /> }
+                    { path: 'tasks', element: <TasksPage /> },
+                    // Warehouse
+                    {
+                        path: '/warehouse',
+                        element: <WarehouseLayout />,
+                        children: [
+                            { index: true, element: <WarehousePage /> },
+                            { path: 'products', element: <ProductsPage /> },
+                            { path: 'setup', element: <ProductSetupPage /> },
+                        ],
+                    },
                 ],
             },
         ],

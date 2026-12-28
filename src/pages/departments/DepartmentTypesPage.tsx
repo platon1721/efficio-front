@@ -98,7 +98,12 @@ export function DepartmentTypesPage() {
                         <tbody className="divide-y divide-gray-100">
                         {types.map((type) => (
                             <tr key={type.id} className="hover:bg-gray-50">
-                                <td className="px-5 py-3 text-sm font-medium text-gray-900">{type.name}</td>
+                                <td className="px-5 py-3 text-sm font-medium text-gray-900">
+                                    {type.name}
+                                    {type.kind === 'Warehouse' && (
+                                        <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">Warehouse module</span>
+                                    )}
+                                </td>
                                 <td className="px-5 py-3 text-sm text-gray-500">{type.description ?? '—'}</td>
                                 <td className="px-5 py-3 text-right">
                                     {canManage && (
@@ -110,13 +115,16 @@ export function DepartmentTypesPage() {
                                             >
                                                 <Pencil className="h-4 w-4" />
                                             </button>
-                                            <button
-                                                aria-label={`Delete ${type.name}`}
-                                                onClick={() => { if (confirm(`Delete type "${type.name}"?`)) deleteMutation.mutate(type.id); }}
-                                                className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </button>
+                                            {/* A type that comes with a module can be renamed, not deleted. */}
+                                            {type.kind === 'Standard' && (
+                                                <button
+                                                    aria-label={`Delete ${type.name}`}
+                                                    onClick={() => { if (confirm(`Delete type "${type.name}"?`)) deleteMutation.mutate(type.id); }}
+                                                    className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            )}
                                         </>
                                     )}
                                 </td>

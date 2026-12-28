@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Outlet, Link, NavLink, useNavigate } from 'react-router-dom';
-import { LogOut, Building2, LayoutDashboard, Boxes, Key, Landmark, MessageSquare, ListTodo, type LucideIcon } from 'lucide-react';
+import { LogOut, Building2, LayoutDashboard, Boxes, Key, Landmark, MessageSquare, ListTodo, Warehouse, type LucideIcon } from 'lucide-react';
 import { Logo } from '../components/brand/Logo';
 import { toast } from 'sonner';
 import { useAuth } from '../auth/AuthProvider';
@@ -9,6 +9,7 @@ import { ContextSelector } from '../components/context/ContextSelector';
 import { useAccess } from '../access/AccessProvider';
 import { Modules, hasModule } from '../access/modules';
 import { managedCompanies } from '../access/companyAccess';
+import { canAnywhere, openWarehouse, readProducts } from '../access/permissions';
 
 export function AppLayout() {
     const { user, logout } = useAuth();
@@ -17,6 +18,10 @@ export function AppLayout() {
     const tenants = context?.tenants ?? [];
     // The menu follows the chosen company, or in "All contexts" all of them together.
     const uses = (code: string) => (activeTenant ? hasModule(activeTenant, code) : tenants.some((t) => hasModule(t, code)));
+
+    // Unlike tasks, a warehouse is only for those with a right to one.
+    const opensWarehouse = (activeTenant ? [activeTenant] : tenants)
+        .some((t) => hasModule(t, Modules.warehouse) && [...openWarehouse, ...readProducts].some((key) => canAnywhere(t, key)));
 
     const managed = managedCompanies(tenants);
 
@@ -40,6 +45,7 @@ export function AppLayout() {
                     <NavItem to="/" icon={LayoutDashboard} end>Dashboard</NavItem>
                     {uses(Modules.tasks) && <NavItem to="/tasks" icon={ListTodo}>Tasks</NavItem>}
                     {uses(Modules.feedback) && <NavItem to="/feedbacks" icon={MessageSquare}>Feedbacks</NavItem>}
+                    {opensWarehouse && <NavItem to="/warehouse" icon={Warehouse}>Warehouse</NavItem>}
 
                     {managed.length > 0 && (
                         <>

@@ -11,6 +11,7 @@ import { Breadcrumb, DetailHeader, StatCard, SectionCard } from '../../component
 import type { CreateDepartmentRequest } from '../../types/api';
 import { Permissions, openDepartmentMembers } from '../../access/permissions';
 import { usePermissions } from '../../access/usePermissions';
+import { Modules } from '../../access/modules';
 import { EditDepartmentDialog } from './EditDepartmentDialog';
 
 export function DepartmentDetailPage() {
@@ -58,6 +59,9 @@ export function DepartmentDetailPage() {
     if (!department) return <p className="text-sm text-gray-500">Department not found.</p>;
 
     const childCount = children?.length ?? 0;
+    // Without the Warehouse module no new warehouses; an existing one keeps its type.
+    const offeredTypes = types?.filter((t) => t.kind === 'Standard' || t.id === department.departmentTypeId
+        || tenant?.modules.includes(Modules.warehouse));
 
     return (
         <div className="space-y-7">
@@ -100,8 +104,8 @@ export function DepartmentDetailPage() {
                 }
             />
 
-            {editing && types && (
-                <EditDepartmentDialog tenantId={tenantId!} department={department} types={types} onClose={() => setEditing(false)} />
+            {editing && offeredTypes && (
+                <EditDepartmentDialog tenantId={tenantId!} department={department} types={offeredTypes} onClose={() => setEditing(false)} />
             )}
 
             {department.description && (
@@ -128,11 +132,11 @@ export function DepartmentDetailPage() {
                     )}
                 </div>
 
-                {showCreate && types && (
+                {showCreate && offeredTypes && (
                     <CreateSubDepartmentForm
                         tenantId={tenantId!}
                         parentDepartmentId={departmentId!}
-                        types={types}
+                        types={offeredTypes}
                         onClose={() => setShowCreate(false)}
                         onSuccess={() => {
                             setShowCreate(false);
