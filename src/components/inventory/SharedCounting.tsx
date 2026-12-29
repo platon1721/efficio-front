@@ -11,7 +11,7 @@ export function SharedCounting({ tenantId, shared, onChange }: { tenantId: strin
     const [lastPlace, setLastPlace] = useState<string>();
 
     const rowOf = (product: SharedInventoryProduct): CountRow => {
-        const item = product.item!;
+        const item = product.item;
         const counted = product.quantities.filter((x) => x.counted).length;
         const has = product.quantities.some((x) => x.quantity != null);
         const all = product.quantities.length;
@@ -22,7 +22,7 @@ export function SharedCounting({ tenantId, shared, onChange }: { tenantId: strin
             note: `${counted}/${all} ${all === 1 ? 'warehouse' : 'warehouses'}`,
         };
     };
-    const rows = (products: SharedInventoryProduct[]) => products.filter((p) => p.item).map(rowOf);
+    const rows = (products: SharedInventoryProduct[]) => products.map(rowOf);
 
     const opened = open && [...shared.products, ...shared.recipes].find((p) => p.productId === open.id);
     const places = opened ? shared.parts.flatMap((part) => {
@@ -33,7 +33,7 @@ export function SharedCounting({ tenantId, shared, onChange }: { tenantId: strin
     return (
         <>
             <CountList tenantId={tenantId} products={rows(shared.products)} recipes={rows(shared.recipes)} onOpen={(item, code) => setOpen({ id: item.id, code })} />
-            {opened?.item && (
+            {opened && (
                 <CountDialog
                     key={opened.productId}
                     tenantId={tenantId}

@@ -141,8 +141,11 @@ function Result({ tenantId, inventory, busy, act }: {
             <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
                 {inventory.totals.map((t) => (
                     <li key={t.productId} className="flex items-center justify-between gap-4 px-4 py-3">
-                        <span className="min-w-0 truncate font-medium text-gray-900">{t.name}</span>
-                        <span className="shrink-0 font-semibold tabular-nums text-gray-900">{roundAmount(t.quantity)} <span className="font-normal text-gray-500">{t.unitSymbol}</span></span>
+                        <span className="min-w-0">
+                            <span className="block break-words font-medium text-gray-900">{t.name}</span>
+                            {t.detail && <span className="block text-xs text-gray-500">{t.detail}</span>}
+                        </span>
+                        <span className="shrink-0 font-semibold tabular-nums text-gray-900">{t.content ?? <>{roundAmount(t.quantity)} <span className="font-normal text-gray-500">{t.unitSymbol}</span></>}</span>
                     </li>
                 ))}
             </ul>

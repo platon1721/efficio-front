@@ -165,7 +165,16 @@ export interface Inventory extends InventorySummary {
     /** What can be counted. Empty once completed. */
     items: WarehouseItem[];
     entries: InventoryEntry[];
-    totals: { productId: string; name: string; quantity: number; unitSymbol: string }[];
+    totals: {
+        productId: string;
+        name: string;
+        quantity: number;
+        unitSymbol: string;
+        /** Instead of the number of pieces when their sizes differ: "445 cl". */
+        content?: string | null;
+        /** How it was entered, for a product with variants. */
+        detail?: string | null;
+    }[];
 }
 
 /** An inventory in the company's list: of one warehouse, or shared by several. */
@@ -200,8 +209,10 @@ export interface SharedInventoryProduct {
     name: string;
     typeName?: string | null;
     unitSymbol: string;
-    /** What is needed to count it, while the inventory is open. */
-    item?: WarehouseItem | null;
+    /** What is needed to count it and to show its amounts. */
+    item: WarehouseItem;
+    /** How it was entered, for a product with variants. */
+    detail?: string | null;
     total: number;
     /** A warehouse that doesn't keep the product is left out. "counted": entered by itself, not only as a part of a mix. */
     quantities: { inventoryId: string; quantity?: number | null; counted: boolean }[];
@@ -260,11 +271,16 @@ export interface ProductComponent {
     unitId: string;
 }
 
-/** What a product also comes in, e.g. a case of 24. */
+/** What a product also comes in, e.g. a case of 24, or a variant of it, e.g. a flavour. */
 export interface ProductPackage {
     name: string;
     /** In the unit the product is counted in. */
     quantity: number;
+    /** One piece with a name of its own, not several together. */
+    isVariant: boolean;
+    /** How much one of the variant holds, when not the same as the product. */
+    contentQuantity?: number | null;
+    imageVersion?: string | null;
     barcode?: string | null;
 }
 

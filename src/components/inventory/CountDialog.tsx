@@ -12,7 +12,7 @@ import { FormDialog, formInput, formLabel } from '../ui';
 import { CountMark } from './CountList';
 import { contentOf, describeAmount, packageOf } from './content';
 
-/** One place to type an amount: packages, the product's own unit, and a measured rest such as an open bottle. */
+/** One place to type an amount: variants, packages, the product's own unit, and a measured rest such as an open bottle. */
 interface Field {
     key: string;
     label: string;
@@ -23,11 +23,19 @@ interface Field {
 
 function fieldsOf(item: WarehouseItem): Field[] {
     const [own, ...others] = item.units;
+    const variants = item.packages.filter((p) => p.isVariant);
     // The rest is measured in what the bottle says (cl); other units would only be more to choose from.
     const measured = others.find((u) => u.symbol === item.contentUnitSymbol) ?? (item.isRecipe ? others.find((u) => u.symbol === 'cl') ?? others[0] : undefined);
     return [
-        ...item.packages.map((p) => ({ key: `p-${p.name}`, label: `${p.name} (${formatAmount(p.quantity)} ${item.unitSymbol})`, entry: { package: p.name }, inOwn: p.quantity })),
-        ...(own ? [{ key: 'own', label: measured && !item.isRecipe ? `Full ${own.symbol}` : own.symbol, entry: { unitId: own.id }, inOwn: 1 }] : []),
+        ...variants.map((p) => ({
+            key: `p-${p.name}`,
+            label: `${p.name}${item.contentQuantity ? ` (${formatAmount(p.contentQuantity ?? item.contentQuantity)} ${item.contentUnitSymbol})` : ''}`,
+            entry: { package: p.name },
+            inOwn: p.quantity,
+        })),
+        ...item.packages.filter((p) => !p.isVariant).map((p) => ({ key: `p-${p.name}`, label: `${p.name} (${formatAmount(p.quantity)} ${item.unitSymbol})`, entry: { package: p.name }, inOwn: p.quantity })),
+        // Each full bottle is one of the variants, if there are any.
+        ...(own && variants.length === 0 ? [{ key: 'own', label: measured && !item.isRecipe ? `Full ${own.symbol}` : own.symbol, entry: { unitId: own.id }, inOwn: 1 }] : []),
         ...(measured ? [{
             key: 'measured',
             label: item.isRecipe ? measured.symbol : `Additional ${measured.symbol}`,
@@ -115,9 +123,9 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
             )}
         >
             <div className="flex items-center gap-4">
-                {item.imageVersion && <ProductImage tenantId={tenantId} product={item} className="h-20 w-20" />}
+                {(scanned?.imageVersion || item.imageVersion) && <ProductImage tenantId={tenantId} product={item} variant={scanned} className="h-20 w-20" />}
                 <div className="min-w-0">
-                    <p className="break-words text-lg font-semibold text-gray-900">{item.name}</p>
+                    <p className="break-words text-lg font-semibold text-gray-900">{item.name}{scanned?.isVariant && ` · ${scanned.name}`}</p>
                     <p className="text-sm text-gray-500">
                         {[item.typeName, item.contentQuantity && `${formatAmount(item.contentQuantity)} ${item.contentUnitSymbol} / ${item.unitSymbol}`].filter(Boolean).join(' · ')}
                     </p>

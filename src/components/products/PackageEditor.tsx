@@ -20,7 +20,7 @@ export function PackageEditor({ lines, onChange, unitSymbol }: {
                     <p className="text-sm font-medium text-gray-700">Packages <span className="font-normal text-gray-400">(optional)</span></p>
                     <p className="text-xs text-gray-500">If it also comes in cases: count cases and single ones together.</p>
                 </div>
-                <button type="button" onClick={add} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                <button type="button" aria-label="Add package" onClick={add} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                     <PackagePlus className="h-4 w-4" /> Add
                 </button>
             </div>

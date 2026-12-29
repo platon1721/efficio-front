@@ -6,9 +6,10 @@ import { getApiError } from '../../api/client';
 import { productsApi } from '../../api/products';
 import { BarcodeInput } from '../../components/products/BarcodeInput';
 import { PackageEditor } from '../../components/products/PackageEditor';
-import { newPackage, packagesComplete, sameName, type PackageLine } from '../../components/products/packages';
+import { newPackage, newVariant, packagesComplete, sameName, variantsComplete, type PackageLine, type VariantLine } from '../../components/products/packages';
 import { RecipeEditor, type RecipeLine } from '../../components/products/RecipeEditor';
-import { SameProducts } from '../../components/products/SameProducts';
+import { VariantEditor } from '../../components/products/VariantEditor';
+import { SameProducts, type BarcodePlace } from '../../components/products/SameProducts';
 import { PictureField } from '../../components/products/PictureField';
 import { byId, typeTree } from '../../components/products/productRules';
 import { FormDialog, formInput, formLabel } from '../../components/ui';
@@ -27,6 +28,7 @@ interface Fields {
     active: boolean;
     recipe: RecipeLine[];
     packages: PackageLine[];
+    variants: VariantLine[];
 }
 
 function initialFields(product: Product | undefined, units: Unit[]): Fields {
@@ -41,20 +43,24 @@ function initialFields(product: Product | undefined, units: Unit[]): Fields {
         instructions: product?.instructions ?? '',
         active: product?.isActive ?? true,
         recipe: product?.components.map((c) => ({ productId: c.productId, amount: formatAmount(c.quantity), unitId: c.unitId })) ?? [],
-        packages: product?.packages.map((p) => ({ key: p.name, name: p.name, amount: formatAmount(p.quantity), barcode: p.barcode ?? '' })) ?? [],
+        packages: product?.packages.filter((p) => !p.isVariant).map((p) => ({ key: p.name, name: p.name, amount: formatAmount(p.quantity), barcode: p.barcode ?? '' })) ?? [],
+        variants: product?.packages.filter((p) => p.isVariant).map((p) => ({
+            key: p.name, name: p.name, savedName: p.name, size: p.contentQuantity ? formatAmount(p.contentQuantity) : '', barcode: p.barcode ?? '', imageVersion: p.imageVersion,
+        })) ?? [],
     };
 }
 
-/** Puts a scanned barcode where it is free: on the product, or on a new package when the product has one of its own. */
-function withBarcode(fields: Fields, barcode?: string): Fields {
+/** Puts a scanned barcode on the product, or on a new variant or package of it. */
+function withBarcode(fields: Fields, barcode?: string, place: BarcodePlace = 'own'): Fields {
     if (!barcode) return fields;
-    if (!fields.barcode) return { ...fields, barcode };
+    if (place === 'own') return { ...fields, barcode };
+    if (place === 'variant') return { ...fields, variants: [...fields.variants, { ...newVariant(), barcode }] };
     const line = newPackage(fields.packages.some((p) => sameName(p.name, 'Case')) ? '' : 'Case');
     return { ...fields, packages: [...fields.packages, { ...line, barcode }] };
 }
 
 /** Add, edit or just look at a product: something bought, or made of others by a recipe. */
-export function ProductDialog({ tenantId, kind, product, products, types, units, readOnly, barcode, onUse, onClose }: {
+export function ProductDialog({ tenantId, kind, product, products, types, units, readOnly, barcode, place, onUse, onClose }: {
     tenantId: string;
     /** Something bought, or made of other products. */
     kind: 'products' | 'recipes';
@@ -66,14 +72,16 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
     readOnly: boolean;
     /** Scanned, and not on any product yet. */
     barcode?: string;
+    /** Where on the product it goes. */
+    place?: BarcodePlace;
     /** Turns from a new product to one that is there already, with the barcode if there is one. */
-    onUse?: (product: Product, barcode?: string) => void;
+    onUse?: (product: Product, barcode?: string, place?: BarcodePlace) => void;
     onClose: () => void;
 }) {
     const made = kind === 'recipes';
     const queryClient = useQueryClient();
     const [initial] = useState(() => initialFields(product, units));
-    const [f, setF] = useState(() => withBarcode(initial, barcode));
+    const [f, setF] = useState(() => withBarcode(initial, barcode, place));
     const set = (part: Partial<Fields>) => setF((current) => ({ ...current, ...part }));
     /** A new picture, null to remove the current one, undefined to leave it. */
     const [picture, setPicture] = useState<Blob | null | undefined>();
@@ -86,7 +94,9 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
 
     const content = parseAmount(f.content);
     const contentWrong = !made && counted && f.content.trim() !== '' && content === null;
-    const packagesWrong = !made && !packagesComplete(f.packages);
+    // Only what is counted in pieces has variants.
+    const variants = !made && counted ? f.variants : [];
+    const packagesWrong = !made && (!packagesComplete(f.packages) || !variantsComplete(variants, f.packages));
     const recipeWrong = made && (f.recipe.length === 0 || f.recipe.some((l) => parseAmount(l.amount) === null || !l.unitId));
 
     const request = (): SaveProductRequest => {
@@ -102,7 +112,13 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
             barcode: f.barcode.trim() || null,
             isActive: f.active,
             components: made ? f.recipe.map((l) => ({ productId: l.productId, quantity: parseAmount(l.amount)!, unitId: l.unitId })) : [],
-            packages: made ? [] : f.packages.map((p) => ({ name: p.name.trim(), quantity: parseAmount(p.amount)!, barcode: p.barcode.trim() || null })),
+            packages: made ? [] : [
+                ...variants.map((v) => ({
+                    name: v.name.trim(), quantity: 1, isVariant: true, contentQuantity: holds ? parseAmount(v.size) : null,
+                    imageVersion: v.picture === null ? null : v.imageVersion, barcode: v.barcode.trim() || null,
+                })),
+                ...f.packages.map((p) => ({ name: p.name.trim(), quantity: parseAmount(p.amount)!, isVariant: false, barcode: p.barcode.trim() || null })),
+            ],
         };
     };
 
@@ -122,6 +138,7 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
         try {
             if (picture) await productsApi.setImage(tenantId, saved.id, picture);
             else if (picture === null && product?.imageVersion) await productsApi.removeImage(tenantId, saved.id);
+            for (const v of variants) if (v.picture) await productsApi.setVariantImage(tenantId, saved.id, v.name.trim(), v.picture);
             toast.success('Saved');
         } catch (error) {
             toast.error(`${saved.name} is saved, but not its picture: ${getApiError(error).detail ?? 'try again'}`);
@@ -172,7 +189,7 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
                             name={f.name}
                             barcode={f.barcode.trim()}
                             products={products.filter((p) => p.components.length > 0 === made)}
-                            onUse={(p) => onUse(p, f.barcode.trim() || undefined)}
+                            onUse={(p, to) => onUse(p, f.barcode.trim() || undefined, to)}
                         />
                     )}
                     <label className={formLabel}>
@@ -206,6 +223,16 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
                 )}
             </div>
 
+            {!made && counted && (
+                <VariantEditor
+                    tenantId={tenantId}
+                    product={product}
+                    lines={f.variants}
+                    onChange={(variants) => set({ variants })}
+                    size={content !== null ? { amount: f.content, unit: units.find((u) => u.id === f.contentUnitId)?.symbol ?? '' } : null}
+                    readOnly={readOnly}
+                />
+            )}
             {!made && <PackageEditor lines={f.packages} onChange={(packages) => set({ packages })} unitSymbol={unit?.symbol ?? ''} />}
             {made && (
                 <RecipeEditor lines={f.recipe} onChange={(recipe) => set({ recipe })} products={products} units={units} exclude={product?.id} productName={f.name} />

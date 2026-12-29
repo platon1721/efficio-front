@@ -4,11 +4,11 @@ import { Layers, Package, Plus, Warehouse as WarehouseIcon, X } from 'lucide-rea
 import { toast } from 'sonner';
 import { getApiError } from '../../api/client';
 import { warehousesApi } from '../../api/warehouses';
+import { describePackages, matchesName } from '../../components/products/packages';
 import { ProductPicture } from '../../components/products/ProductPicture';
 import { typeTree, withInnerTypes } from '../../components/products/productRules';
 import { EmptyState, FormDialog, PrimaryButton, SearchInput, Toolbar, formInput } from '../../components/ui';
 import type { Warehouse, WarehouseItem } from '../../types/api';
-import { formatAmount } from '../../utils/numbers';
 import { useProductData } from './useProductData';
 
 /** The products a warehouse keeps. Other warehouses' products don't show here. */
@@ -23,7 +23,7 @@ export function WarehouseProducts({ tenantId, warehouse }: { tenantId: string; w
     });
 
     const q = search.trim().toLowerCase();
-    const visible = items.filter((i) => !q || i.name.toLowerCase().includes(q) || i.typeName?.toLowerCase().includes(q)
+    const visible = items.filter((i) => !q || matchesName(i, q) || i.typeName?.toLowerCase().includes(q)
         || [i.barcode, ...i.packages.map((p) => p.barcode)].some((code) => code?.toLowerCase().includes(q)));
 
     const remove = async (item: WarehouseItem) => {
@@ -60,7 +60,7 @@ export function WarehouseProducts({ tenantId, warehouse }: { tenantId: string; w
                                 <span className="block truncate text-sm text-gray-500">{item.typeName ?? 'No type'}</span>
                             </span>
                             <span className="hidden text-right text-sm text-gray-600 sm:block">
-                                {[item.unitSymbol, ...item.packages.map((p) => `${p.name} ${formatAmount(p.quantity)}`)].join(' · ')}
+                                {[item.unitSymbol, describePackages(item.packages)].filter(Boolean).join(' · ')}
                             </span>
                             {warehouse.canManage && (
                                 <button aria-label={`Take ${item.name} off`} title="Take off this warehouse" onClick={() => void remove(item)} className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600">

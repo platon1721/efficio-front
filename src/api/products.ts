@@ -27,13 +27,22 @@ export const productsApi = {
     ...crud<Product, SaveProductRequest>('products'),
 
     /** The picture needs the login too, so it is fetched rather than linked to. */
-    getImage: async (tenantId: string, id: string, version: string): Promise<Blob> =>
-        (await api.get<Blob>(`${base(tenantId)}/products/${id}/image`, { params: { v: version }, responseType: 'blob' })).data,
+    getImage: async (tenantId: string, id: string, version: string, variant?: string): Promise<Blob> =>
+        (await api.get<Blob>(`${base(tenantId)}/products/${id}/image`, { params: { v: version, variant }, responseType: 'blob' })).data,
 
     setImage: async (tenantId: string, id: string, image: Blob): Promise<Product> => {
         const form = new FormData();
         form.append('file', image, 'picture.jpg');
         return (await api.put<Product>(`${base(tenantId)}/products/${id}/image`, form, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        })).data;
+    },
+
+    setVariantImage: async (tenantId: string, id: string, variant: string, image: Blob): Promise<Product> => {
+        const form = new FormData();
+        form.append('file', image, 'picture.jpg');
+        return (await api.put<Product>(`${base(tenantId)}/products/${id}/variant-image`, form, {
+            params: { variant },
             headers: { 'Content-Type': 'multipart/form-data' },
         })).data;
     },

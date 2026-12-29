@@ -19,8 +19,13 @@ export const notCountedWarning = (left: number) => (left > 0 ? `${left} ${left =
 /** Without what a file name can't have. */
 export const excelName = (...parts: (string | null | undefined)[]) => `${parts.filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g, ' ')}.xlsx`;
 
+/** Variants of different sizes: the number of bottles says little, what is in them counts. */
+export const hasMixedSizes = (item: WarehouseItem) =>
+    !!item.contentQuantity && item.packages.some((p) => p.isVariant && !!p.contentQuantity && p.contentQuantity !== item.contentQuantity);
+
 /** An amount to read at a glance: whole pieces as pieces, a part of one as what is in it ("175 cl", and "2.5 pcs" beside it). */
 export function describeAmount(item: WarehouseItem, quantity: number): { main: string; also?: string } {
+    if (hasMixedSizes(item)) return { main: contentOf(item, quantity) };
     const own = `${roundAmount(quantity)} ${item.unitSymbol}`;
     const content = quantity % 1 !== 0 ? contentOf(item, quantity) : '';
     return content ? { main: content, also: own } : { main: own };

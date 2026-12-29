@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Check, ChevronRight, ClipboardList, Plus, ScanBarcode } from 'lucide-react';
 import type { WarehouseItem } from '../../types/api';
 import { ProductImage } from '../products/ProductImage';
+import { matchesName } from '../products/packages';
 import { EmptyState, SearchInput } from '../ui';
 import { ScanDialog } from './ScanDialog';
 import { hasBarcode } from './content';
@@ -70,7 +71,7 @@ export function CountList({ tenantId, products, recipes, onOpen }: {
     const done = doneIn(products);
     const q = search.trim().toLowerCase();
     // A search looks everywhere; the filters are for walking through the list.
-    const visible = q ? everything.filter((r) => r.item.name.toLowerCase().includes(q) || hasBarcode(r.item, q))
+    const visible = q ? everything.filter((r) => matchesName(r.item, q) || hasBarcode(r.item, q))
         : filter === 'recipes' ? recipes
             : filter === 'left' ? products.filter((r) => r.state !== 'done')
                 : filter === 'counted' ? products.filter((r) => r.state === 'done') : products;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Package } from 'lucide-react';
-import type { Product } from '../../types/api';
+import type { Product, ProductPackage } from '../../types/api';
 import { pictureIn } from '../../utils/picture';
 import type { OpenPicture } from './PictureCropper';
 import { PictureDialog } from './PictureDialog';
@@ -8,15 +8,18 @@ import { readPicture } from './readPicture';
 import { useObjectUrl, useProductImage } from './useProductImage';
 
 /** The product's picture in its form. A click adds one, or adjusts the one there is; one can be dropped or pasted too. */
-export function PictureField({ tenantId, product, picture, onChange, readOnly }: {
+export function PictureField({ tenantId, product, variant, picture, onChange, readOnly }: {
     tenantId: string;
-    product?: Product;
+    product?: Pick<Product, 'id' | 'imageVersion'>;
+    /** For a variant's picture: a small field, which leaves pasting to the product's own. Its name as it is saved. */
+    variant?: Pick<ProductPackage, 'name' | 'imageVersion'>;
     /** A new one, null to remove the current one, undefined to leave it. */
     picture: Blob | null | undefined;
     onChange: (picture: Blob | null | undefined) => void;
     readOnly: boolean;
 }) {
-    const current = useProductImage(tenantId, product);
+    const saved = variant ? variant.imageVersion : product?.imageVersion;
+    const current = useProductImage(tenantId, product && { id: product.id, imageVersion: saved }, variant?.name);
     const chosen = useObjectUrl(picture);
     const shown = picture === undefined ? current : chosen;
     /** The window: with a picture to adjust, or to choose one. */
@@ -35,6 +38,7 @@ export function PictureField({ tenantId, product, picture, onChange, readOnly }:
         else void adjust(await (await fetch(shown)).blob());
     };
 
+    const isVariant = !!variant;
     const paste = useRef<(e: ClipboardEvent) => void>(() => {});
     paste.current = (e) => {
         if (dialog) return; // the window takes it
@@ -47,26 +51,26 @@ export function PictureField({ tenantId, product, picture, onChange, readOnly }:
         void adjust(file);
     };
     useEffect(() => {
-        if (readOnly) return;
+        if (readOnly || isVariant) return;
         const listen = (e: ClipboardEvent) => paste.current(e);
         document.addEventListener('paste', listen);
         return () => document.removeEventListener('paste', listen);
-    }, [readOnly]);
+    }, [readOnly, isVariant]);
 
-    const box = 'flex h-32 w-32 items-center justify-center overflow-hidden rounded-xl border text-gray-400';
+    const box = `flex ${isVariant ? 'h-14 w-14' : 'h-32 w-32'} items-center justify-center overflow-hidden rounded-xl border text-gray-400`;
     if (readOnly) {
         return (
             <div className={`${box} shrink-0 border-gray-200`}>
-                {shown ? <img src={shown} alt="Product" className="h-full w-full object-contain" /> : <Package className="h-7 w-7" />}
+                {shown ? <img src={shown} alt="Product" className="h-full w-full object-contain" /> : <Package className={isVariant ? 'h-5 w-5' : 'h-7 w-7'} />}
             </div>
         );
     }
 
     return (
-        <div className="w-32 shrink-0">
+        <div className={`shrink-0 ${isVariant ? 'w-14' : 'w-32'}`}>
             <button
                 type="button"
-                aria-label={shown ? 'Adjust picture' : 'Add picture'}
+                aria-label={`${shown ? 'Adjust' : 'Add'} picture${isVariant ? ' of the variant' : ''}`}
                 title={shown ? 'Adjust picture' : undefined}
                 onClick={() => void click()}
                 onDragOver={(e) => { e.preventDefault(); setOver(true); }}
@@ -80,12 +84,14 @@ export function PictureField({ tenantId, product, picture, onChange, readOnly }:
                 className={`${box} cursor-pointer hover:border-brand-400 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${over ? 'border-brand-500 bg-brand-50 text-brand-600' : 'border-gray-300'} ${shown ? 'bg-white' : 'border-dashed bg-gray-50'}`}
             >
                 {shown ? <img src={shown} alt="Product" className="pointer-events-none h-full w-full object-contain" /> : (
-                    <span className="pointer-events-none flex flex-col items-center gap-1 text-xs"><ImagePlus className="h-6 w-6" /> Add picture</span>
+                    <span className="pointer-events-none flex flex-col items-center gap-1 text-xs">
+                        <ImagePlus className={isVariant ? 'h-5 w-5' : 'h-6 w-6'} /> {!isVariant && 'Add picture'}
+                    </span>
                 )}
             </button>
             {shown && (
-                <button type="button" onClick={() => { setOriginal(null); onChange(product?.imageVersion ? null : undefined); }} className="mt-1.5 w-full text-xs font-medium text-gray-500 hover:text-red-600">
-                    Remove picture
+                <button type="button" onClick={() => { setOriginal(null); onChange(saved ? null : undefined); }} className="mt-1.5 w-full text-xs font-medium text-gray-500 hover:text-red-600">
+                    Remove{!isVariant && ' picture'}
                 </button>
             )}
 

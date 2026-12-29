@@ -15,10 +15,11 @@ export function useObjectUrl(blob: Blob | null | undefined) {
     return url;
 }
 
-export function useProductImage(tenantId: string, product: Pick<Product, 'id' | 'imageVersion'> | undefined) {
+/** The picture of a product or, with a variant's name, of that variant; the version is the variant's then. */
+export function useProductImage(tenantId: string, product: Pick<Product, 'id' | 'imageVersion'> | undefined, variant?: string) {
     const { data } = useQuery({
         queryKey: ['product-image', product?.id, product?.imageVersion],
-        queryFn: () => productsApi.getImage(tenantId, product!.id, product!.imageVersion!),
+        queryFn: () => productsApi.getImage(tenantId, product!.id, product!.imageVersion!, variant),
         enabled: !!product?.imageVersion,
         staleTime: Infinity, // a new picture has a new version
         retry: false,

@@ -4,6 +4,8 @@ import { useWarehouseAccess } from '../../access/useWarehouseAccess';
 import { NoAccess } from '../../components/NoAccess';
 import { ScanDialog } from '../../components/inventory/ScanDialog';
 import { hasBarcode } from '../../components/inventory/content';
+import { describePackages, matchesName } from '../../components/products/packages';
+import type { BarcodePlace } from '../../components/products/SameProducts';
 import { ProductPicture } from '../../components/products/ProductPicture';
 import { byId, recipeTotal, typeTree, withInnerTypes } from '../../components/products/productRules';
 import { Dropdown, EmptyState, PrimaryButton, SearchInput, Toolbar } from '../../components/ui';
@@ -48,7 +50,7 @@ export function ProductsPage({ kind }: { kind: 'products' | 'recipes' }) {
     const [typeId, setTypeId] = useState('all');
     const [shown, setShown] = useState<Shown>('active');
     /** The window: a product, or none for a new one. The barcode is one just scanned that no product has. */
-    const [open, setOpen] = useState<{ product?: Product; barcode?: string } | null>(null);
+    const [open, setOpen] = useState<{ product?: Product; barcode?: string; place?: BarcodePlace } | null>(null);
     const [scanning, setScanning] = useState(false);
 
     const tree = useMemo(() => typeTree(types), [types]);
@@ -62,7 +64,7 @@ export function ProductsPage({ kind }: { kind: 'products' | 'recipes' }) {
     const visible = all.filter((p) =>
         p.isActive === (shown === 'active')
         && (!inTypes || (!!p.productTypeId && inTypes.has(p.productTypeId)))
-        && (!q || p.name.toLowerCase().includes(q) || [p.barcode, ...p.packages.map((k) => k.barcode)].some((code) => code?.toLowerCase().includes(q))));
+        && (!q || matchesName(p, q) || [p.barcode, ...p.packages.map((k) => k.barcode)].some((code) => code?.toLowerCase().includes(q))));
 
     const scanned = (code: string) => {
         const product = products.find((p) => hasBarcode(p, code));
@@ -118,7 +120,7 @@ export function ProductsPage({ kind }: { kind: 'products' | 'recipes' }) {
                                     <span className="block">{describeSize(p, units)}</span>
                                     {p.packages.length > 0 && (
                                         <span className="block truncate text-xs text-gray-400">
-                                            {p.packages.map((k) => `${k.name} ${formatAmount(k.quantity)}`).join(', ')}
+                                            {describePackages(p.packages)}
                                         </span>
                                     )}
                                 </span>
@@ -137,7 +139,8 @@ export function ProductsPage({ kind }: { kind: 'products' | 'recipes' }) {
                     kind={kind}
                     product={open.product}
                     barcode={open.barcode}
-                    onUse={(product, barcode) => setOpen({ product, barcode })}
+                    place={open.place}
+                    onUse={(product, barcode, place) => setOpen({ product, barcode, place })}
                     products={products}
                     types={types}
                     units={units}
