@@ -135,7 +135,7 @@ export function CountList({ tenantId, products, recipes, onOpen }: {
                     {shown.items.length > 0 && (
                         <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
                             {shown.items.map((row) => (
-                                <li key={row.item.id}><ProductRow row={row} showType={!byType} onOpen={() => open(row.item)} /></li>
+                                <li key={row.item.id}><ProductRow tenantId={tenantId} row={row} showType={!byType} onOpen={() => open(row.item)} /></li>
                             ))}
                         </ul>
                     )}
@@ -221,20 +221,24 @@ const marks = {
     done: { label: 'Counted', look: 'border-2 border-emerald-600 text-emerald-600' },
 };
 
-export function CountMark({ state }: { state: CountRow['state'] }) {
+export function CountMark({ state, small = false }: { state: CountRow['state']; small?: boolean }) {
     const { label, look } = marks[state];
     return (
-        <span role="img" aria-label={label} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${look}`}>
+        <span role="img" aria-label={label} className={`flex ${small ? 'h-5 w-5' : 'h-6 w-6'} shrink-0 items-center justify-center rounded-full ${look}`}>
             {state === 'done' && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
         </span>
     );
 }
 
-function ProductRow({ row: { item, state, amount, note }, showType, onOpen }: { row: CountRow; showType: boolean; onOpen: () => void }) {
+function ProductRow({ tenantId, row: { item, state, amount, note }, showType, onOpen }: { tenantId: string; row: CountRow; showType: boolean; onOpen: () => void }) {
     const detail = item.isRecipe ? item.parts : showType ? item.typeName : null;
     return (
         <button type="button" onClick={onOpen} className="flex min-h-16 w-full items-center gap-3 px-3 py-3 text-left hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none sm:px-4">
-            <CountMark state={state} />
+            {/* The picture finds the product, the mark on its corner tells how far it is. */}
+            <span className="relative shrink-0">
+                <ProductImage tenantId={tenantId} product={item} />
+                <span className={state === 'none' ? 'sr-only' : 'absolute -bottom-1.5 -right-1.5 rounded-full bg-white p-0.5'}><CountMark state={state} small /></span>
+            </span>
             <span className="min-w-0 flex-1">
                 <span className="block break-words font-medium text-gray-900">{item.name}</span>
                 {detail && <span className="line-clamp-2 text-xs text-gray-500">{detail}</span>}

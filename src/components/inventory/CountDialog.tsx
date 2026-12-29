@@ -30,7 +30,7 @@ function fieldsOf(item: WarehouseItem): Field[] {
         ...(own ? [{ key: 'own', label: measured && !item.isRecipe ? `Full ${own.symbol}` : own.symbol, entry: { unitId: own.id }, inOwn: 1 }] : []),
         ...(measured ? [{
             key: 'measured',
-            label: item.isRecipe ? `${measured.symbol}, mixed already` : `Additional ${measured.symbol}`,
+            label: item.isRecipe ? measured.symbol : `Additional ${measured.symbol}`,
             entry: { unitId: measured.id },
             inOwn: !item.isRecipe && item.contentQuantity ? 1 / item.contentQuantity : undefined,
         }] : []),
