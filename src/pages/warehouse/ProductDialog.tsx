@@ -4,9 +4,11 @@ import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getApiError } from '../../api/client';
 import { productsApi } from '../../api/products';
+import { BarcodeInput } from '../../components/products/BarcodeInput';
 import { PackageEditor } from '../../components/products/PackageEditor';
-import { packagesComplete, type PackageLine } from '../../components/products/packages';
+import { newPackage, packagesComplete, sameName, type PackageLine } from '../../components/products/packages';
 import { RecipeEditor, type RecipeLine } from '../../components/products/RecipeEditor';
+import { SameProducts } from '../../components/products/SameProducts';
 import { PictureField } from '../../components/products/PictureField';
 import { byId, typeTree } from '../../components/products/productRules';
 import { FormDialog, formInput, formLabel } from '../../components/ui';
@@ -43,8 +45,16 @@ function initialFields(product: Product | undefined, units: Unit[]): Fields {
     };
 }
 
+/** Puts a scanned barcode where it is free: on the product, or on a new package when the product has one of its own. */
+function withBarcode(fields: Fields, barcode?: string): Fields {
+    if (!barcode) return fields;
+    if (!fields.barcode) return { ...fields, barcode };
+    const line = newPackage(fields.packages.some((p) => sameName(p.name, 'Case')) ? '' : 'Case');
+    return { ...fields, packages: [...fields.packages, { ...line, barcode }] };
+}
+
 /** Add, edit or just look at a product: something bought, or made of others by a recipe. */
-export function ProductDialog({ tenantId, kind, product, products, types, units, readOnly, onClose }: {
+export function ProductDialog({ tenantId, kind, product, products, types, units, readOnly, barcode, onUse, onClose }: {
     tenantId: string;
     /** Something bought, or made of other products. */
     kind: 'products' | 'recipes';
@@ -54,12 +64,16 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
     types: ProductType[];
     units: Unit[];
     readOnly: boolean;
+    /** Scanned, and not on any product yet. */
+    barcode?: string;
+    /** Turns from a new product to one that is there already, with the barcode if there is one. */
+    onUse?: (product: Product, barcode?: string) => void;
     onClose: () => void;
 }) {
     const made = kind === 'recipes';
     const queryClient = useQueryClient();
     const [initial] = useState(() => initialFields(product, units));
-    const [f, setF] = useState(initial);
+    const [f, setF] = useState(() => withBarcode(initial, barcode));
     const set = (part: Partial<Fields>) => setF((current) => ({ ...current, ...part }));
     /** A new picture, null to remove the current one, undefined to leave it. */
     const [picture, setPicture] = useState<Blob | null | undefined>();
@@ -153,6 +167,14 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
                         Name
                         <input autoFocus={!product} maxLength={128} value={f.name} onChange={(e) => set({ name: e.target.value })} className={formInput} placeholder={made ? 'e.g. Negroni' : 'e.g. Coca-Cola 0.33'} />
                     </label>
+                    {!product && onUse && (
+                        <SameProducts
+                            name={f.name}
+                            barcode={f.barcode.trim()}
+                            products={products.filter((p) => p.components.length > 0 === made)}
+                            onUse={(p) => onUse(p, f.barcode.trim() || undefined)}
+                        />
+                    )}
                     <label className={formLabel}>
                         Type
                         <select value={f.typeId} onChange={(e) => set({ typeId: e.target.value })} className={formInput}>
@@ -190,10 +212,10 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
             )}
 
             {!made && (
-                <label className={formLabel}>
-                    Barcode <span className="font-normal text-gray-400">(optional)</span>
-                    <input maxLength={32} value={f.barcode} onChange={(e) => set({ barcode: e.target.value })} className={formInput} placeholder="The number under the bars" />
-                </label>
+                <div>
+                    <label htmlFor="product-barcode" className={`${formLabel} mb-1`}>Barcode <span className="font-normal text-gray-400">(optional)</span></label>
+                    <BarcodeInput id="product-barcode" value={f.barcode} onChange={(barcode) => set({ barcode })} placeholder="The number under the bars" />
+                </div>
             )}
             <label className={formLabel}>
                 Description <span className="font-normal text-gray-400">(optional)</span>

@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ChevronRight, CookingPot, Layers, Package, Plus, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, CookingPot, Layers, Package, Plus, ScanBarcode, SlidersHorizontal } from 'lucide-react';
 import { useWarehouseAccess } from '../../access/useWarehouseAccess';
 import { NoAccess } from '../../components/NoAccess';
+import { ScanDialog } from '../../components/inventory/ScanDialog';
+import { hasBarcode } from '../../components/inventory/content';
 import { ProductPicture } from '../../components/products/ProductPicture';
 import { byId, recipeTotal, typeTree, withInnerTypes } from '../../components/products/productRules';
 import { Dropdown, EmptyState, PrimaryButton, SearchInput, Toolbar } from '../../components/ui';
@@ -45,8 +47,9 @@ export function ProductsPage({ kind }: { kind: 'products' | 'recipes' }) {
     const [search, setSearch] = useState('');
     const [typeId, setTypeId] = useState('all');
     const [shown, setShown] = useState<Shown>('active');
-    /** The product in the window, or "new". */
-    const [open, setOpen] = useState<Product | 'new' | null>(null);
+    /** The window: a product, or none for a new one. The barcode is one just scanned that no product has. */
+    const [open, setOpen] = useState<{ product?: Product; barcode?: string } | null>(null);
+    const [scanning, setScanning] = useState(false);
 
     const tree = useMemo(() => typeTree(types), [types]);
     const paths = useMemo(() => new Map(tree.map((n) => [n.type.id, n.path])), [tree]);
@@ -61,10 +64,23 @@ export function ProductsPage({ kind }: { kind: 'products' | 'recipes' }) {
         && (!inTypes || (!!p.productTypeId && inTypes.has(p.productTypeId)))
         && (!q || p.name.toLowerCase().includes(q) || [p.barcode, ...p.packages.map((k) => k.barcode)].some((code) => code?.toLowerCase().includes(q))));
 
+    const scanned = (code: string) => {
+        const product = products.find((p) => hasBarcode(p, code));
+        if (!product && !managesProducts) return false; // the scanner says so and goes on
+        setScanning(false);
+        setOpen(product ? { product } : { barcode: code });
+        return true;
+    };
+
     return (
         <div className="space-y-5">
             <Toolbar>
                 <SearchInput value={search} onChange={setSearch} placeholder={recipes ? 'Search by name' : 'Search by name or barcode'} />
+                {!recipes && (
+                    <button type="button" disabled={isLoading || isError} onClick={() => setScanning(true)} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 text-sm font-medium text-gray-900 hover:border-gray-300 hover:bg-gray-50 disabled:opacity-50">
+                        <ScanBarcode className="h-5 w-5" /> Scan
+                    </button>
+                )}
                 {types.length > 0 && (
                     <Dropdown
                         icon={<Layers className="h-4 w-4" />}
@@ -75,7 +91,7 @@ export function ProductsPage({ kind }: { kind: 'products' | 'recipes' }) {
                     />
                 )}
                 <Dropdown icon={<SlidersHorizontal className="h-4 w-4" />} prefix="Show" value={shown} options={shownOptions} onChange={setShown} />
-                {managesProducts && <PrimaryButton icon={Plus} onClick={() => setOpen('new')} disabled={isLoading || isError}>{text.add}</PrimaryButton>}
+                {managesProducts && <PrimaryButton icon={Plus} onClick={() => setOpen({})} disabled={isLoading || isError}>{text.add}</PrimaryButton>}
             </Toolbar>
 
             {isLoading ? (
@@ -90,8 +106,8 @@ export function ProductsPage({ kind }: { kind: 'products' | 'recipes' }) {
                 <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
                     {visible.map((p) => (
                         <li key={p.id} className="flex items-center gap-4 pl-4 transition hover:bg-gray-50">
-                            <ProductPicture tenantId={tenant.tenantId} product={p} onEdit={managesProducts ? () => setOpen(p) : undefined} onOpen={() => setOpen(p)} />
-                            <button onClick={() => setOpen(p)} className="flex min-w-0 flex-1 items-center gap-4 self-stretch py-3 pr-4 text-left focus-visible:bg-gray-50 focus-visible:outline-none">
+                            <ProductPicture tenantId={tenant.tenantId} product={p} onEdit={managesProducts ? () => setOpen({ product: p }) : undefined} onOpen={() => setOpen({ product: p })} />
+                            <button onClick={() => setOpen({ product: p })} className="flex min-w-0 flex-1 items-center gap-4 self-stretch py-3 pr-4 text-left focus-visible:bg-gray-50 focus-visible:outline-none">
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate font-medium text-gray-900">{p.name}</span>
                                     <span className="block truncate text-sm text-gray-500">
@@ -113,11 +129,15 @@ export function ProductsPage({ kind }: { kind: 'products' | 'recipes' }) {
                 </ul>
             )}
 
+            {scanning && <ScanDialog onCode={scanned} onClose={() => setScanning(false)} />}
             {open && (
                 <ProductDialog
+                    key={open.product?.id ?? 'new'}
                     tenantId={tenant.tenantId}
                     kind={kind}
-                    product={open === 'new' ? undefined : open}
+                    product={open.product}
+                    barcode={open.barcode}
+                    onUse={(product, barcode) => setOpen({ product, barcode })}
                     products={products}
                     types={types}
                     units={units}

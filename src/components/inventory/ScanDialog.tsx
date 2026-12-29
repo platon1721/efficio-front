@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Camera, X } from 'lucide-react';
 import { canUseCamera, useCamera } from '../../utils/useCamera';
 import { Overlay } from '../ui';
@@ -58,8 +59,9 @@ export function ScanDialog({ onCode, onClose }: {
         }
     };
 
-    return (
-        <Overlay onDismiss={onClose}>
+    // It can be opened from a form in a window, so it is outside of it and on top.
+    return createPortal(
+        <Overlay onDismiss={onClose} layer="z-[60]">
             <div role="dialog" aria-label="Scan barcode" className="flex max-h-[95vh] w-full max-w-md flex-col rounded-2xl bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                     <h2 className="font-semibold text-gray-900">Scan barcode</h2>
@@ -85,6 +87,7 @@ export function ScanDialog({ onCode, onClose }: {
                     <p role="status">{message || (state === 'failed' ? '' : 'Hold the barcode in the frame.')}</p>
                 </div>
             </div>
-        </Overlay>
+        </Overlay>,
+        document.body,
     );
 }

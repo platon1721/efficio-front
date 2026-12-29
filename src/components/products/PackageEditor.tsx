@@ -1,5 +1,6 @@
 import { PackagePlus, Trash2 } from 'lucide-react';
 import { formInput } from '../ui';
+import { BarcodeInput } from './BarcodeInput';
 import { newPackage, sameName, type PackageLine } from './packages';
 
 /** What the product also comes in, so a delivery or a count can be given in cases as well as bottles. */
@@ -48,13 +49,12 @@ export function PackageEditor({ lines, onChange, unitSymbol }: {
                                     className={`${formInput} mt-0! w-20! text-right`}
                                 />
                                 <span className="text-sm text-gray-500">{unitSymbol}</span>
-                                <input
-                                    aria-label={`Barcode of the ${name}`}
-                                    maxLength={32}
+                                <BarcodeInput
+                                    label={`Barcode of the ${name}`}
                                     placeholder="Its barcode (optional)"
                                     value={line.barcode}
-                                    onChange={(e) => change(line.key, { barcode: e.target.value })}
-                                    className={`${formInput} mt-0! w-auto! min-w-40 flex-1`}
+                                    onChange={(barcode) => change(line.key, { barcode })}
+                                    className="min-w-52 flex-1"
                                 />
                                 <button type="button" aria-label={`Remove ${name}`} onClick={() => onChange(lines.filter((l) => l.key !== line.key))} className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600">
                                     <Trash2 className="h-4 w-4" />

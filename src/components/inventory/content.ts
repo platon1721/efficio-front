@@ -14,7 +14,7 @@ export const leftToCount = (inventory: Inventory) => {
     return inventory.items.filter((i) => !i.isRecipe && !counted.has(i.id)).length;
 };
 
-export const notCountedWarning = (left: number) => (left > 0 ? `${left} ${left === 1 ? 'product is' : 'products are'} not counted. ` : '');
+export const notCountedWarning = (left: number) => (left > 0 ? `${left} ${left === 1 ? 'product is' : 'products are'} not counted and will be 0 in Excel. ` : '');
 
 /** Without what a file name can't have. */
 export const excelName = (...parts: (string | null | undefined)[]) => `${parts.filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g, ' ')}.xlsx`;
@@ -32,7 +32,8 @@ export const isCountedEverywhere = (product: SharedInventoryProduct) => product.
 /** UPC-A is EAN-13 without its leading zero; the API keeps the longer one. */
 const sameCode = (code: string) => (/^\d{12}$/.test(code) ? `0${code}` : code).toLowerCase();
 
-export const hasBarcode = (item: WarehouseItem, code: string) =>
+/** Its own barcode, or that of a package of it. */
+export const hasBarcode = (item: Pick<WarehouseItem, 'barcode' | 'packages'>, code: string) =>
     [item.barcode, ...item.packages.map((p) => p.barcode)].some((own) => !!own && sameCode(own) === sameCode(code));
 
 export const packageOf = (item: WarehouseItem, code?: string) =>
