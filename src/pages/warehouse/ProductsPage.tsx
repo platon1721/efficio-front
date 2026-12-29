@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChevronRight, CookingPot, Layers, Package, Plus, SlidersHorizontal } from 'lucide-react';
 import { useWarehouseAccess } from '../../access/useWarehouseAccess';
 import { NoAccess } from '../../components/NoAccess';
-import { ProductImage } from '../../components/products/ProductImage';
+import { ProductPicture } from '../../components/products/ProductPicture';
 import { byId, recipeTotal, typeTree, withInnerTypes } from '../../components/products/productRules';
 import { Dropdown, EmptyState, PrimaryButton, SearchInput, Toolbar } from '../../components/ui';
 import type { Product, Unit } from '../../types/api';
@@ -89,9 +89,9 @@ export function ProductsPage({ kind }: { kind: 'products' | 'recipes' }) {
             ) : (
                 <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
                     {visible.map((p) => (
-                        <li key={p.id}>
-                            <button onClick={() => setOpen(p)} className="flex w-full items-center gap-4 px-4 py-3 text-left transition hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none">
-                                <ProductImage tenantId={tenant.tenantId} product={p} />
+                        <li key={p.id} className="flex items-center gap-4 pl-4 transition hover:bg-gray-50">
+                            <ProductPicture tenantId={tenant.tenantId} product={p} onEdit={managesProducts ? () => setOpen(p) : undefined} onOpen={() => setOpen(p)} />
+                            <button onClick={() => setOpen(p)} className="flex min-w-0 flex-1 items-center gap-4 self-stretch py-3 pr-4 text-left focus-visible:bg-gray-50 focus-visible:outline-none">
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate font-medium text-gray-900">{p.name}</span>
                                     <span className="block truncate text-sm text-gray-500">

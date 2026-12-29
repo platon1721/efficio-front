@@ -55,39 +55,57 @@ function sizeIn(source: HTMLCanvasElement, zoom: number) {
 export const fillZoom = (source: HTMLCanvasElement) =>
     Math.min(maxZoom, Math.max(source.width, source.height) / Math.min(source.width, source.height));
 
-/** Keeps the picture over the frame; a side shorter than the frame stays in the middle. */
+/** Keeps the frame full where the picture is larger than it, and the picture whole where it is smaller. */
 export function keepInFrame(source: HTMLCanvasElement, view: PictureView): PictureView {
     const zoom = Math.min(maxZoom, Math.max(1, view.zoom));
     const { width, height } = sizeIn(source, zoom);
     const within = (value: number, side: number) => {
-        const room = Math.max(0, (side - 1) / 2);
+        const room = Math.abs(side - 1) / 2;
         return Math.min(room, Math.max(-room, value));
     };
     return { zoom, x: within(view.x, width), y: within(view.y, height) };
 }
 
-/** Draws what the frame shows. White where the picture doesn't reach, as product pictures mostly are. */
+/** Draws what the frame shows. Where the picture doesn't reach stays see-through. */
 export function drawPicture(target: HTMLCanvasElement, source: HTMLCanvasElement, view: PictureView) {
     const context = target.getContext('2d');
     if (!context) return;
     const side = target.width;
     const { width, height } = sizeIn(source, view.zoom);
     context.imageSmoothingQuality = 'high';
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, side, side);
+    context.clearRect(0, 0, side, side);
     context.drawImage(source, (0.5 + view.x - width / 2) * side, (0.5 + view.y - height / 2) * side, width * side, height * side);
 }
 
-/** The finished picture: a square with what the frame shows. */
-export async function cutPicture(source: HTMLCanvasElement, view: PictureView): Promise<Blob> {
-    // A small picture isn't blown up.
-    const { canvas } = canvasOf(...squareOf(Math.min(finished, Math.max(200, Math.max(source.width, source.height) / view.zoom))));
-    drawPicture(canvas, source, view);
-    return new Promise((resolve, reject) =>
-        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The picture could not be saved'))), 'image/jpeg', 0.88));
+const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) => new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The picture could not be saved'))), type, quality));
+
+function isSeeThrough(canvas: HTMLCanvasElement) {
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return true;
+    return false;
 }
 
-const squareOf = (side: number): [number, number] => [side, side];
+/** The finished picture: a square with what the frame shows, as small a file as keeps it so. */
+export async function cutPicture(source: HTMLCanvasElement, view: PictureView): Promise<Blob> {
+    // A small picture isn't blown up.
+    const side = Math.min(finished, Math.max(200, Math.max(source.width, source.height) / view.zoom));
+    const { canvas } = canvasOf(side, side);
+    drawPicture(canvas, source, view);
+    if (!isSeeThrough(canvas)) return toBlob(canvas, 'image/jpeg', 0.88);
+    // JPEG has no transparency. A browser that can't write WebP (Safari) gives a PNG instead.
+    return toBlob(canvas, 'image/webp', 0.88);
+}
+
+/**
+ * The view after keeping only a smaller square of the frame.
+ * Its side and middle are parts of the frame's side, the middle from the frame's middle.
+ */
+export const cropTo = (view: PictureView, square: { side: number; x: number; y: number }): PictureView => ({
+    zoom: view.zoom / square.side,
+    x: (view.x - square.x) / square.side,
+    y: (view.y - square.y) / square.side,
+});
 
 /** The picture among what was pasted or dropped, if there is one. */
 export const pictureIn = (data: DataTransfer | null) =>

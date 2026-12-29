@@ -6,8 +6,8 @@ import { useProductImage } from './useProductImage';
 export function ProductImage({ tenantId, product, className = 'h-12 w-12' }: { tenantId: string; product: Pick<Product, 'id' | 'imageVersion'>; className?: string }) {
     const url = useProductImage(tenantId, product);
     return (
-        <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 text-gray-300 ${className}`}>
-            {url ? <img src={url} alt="" className="h-full w-full object-cover" /> : <Package className="h-5 w-5" />}
+        <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl text-gray-300 ${url ? 'border border-gray-200 bg-white' : 'bg-gray-100'} ${className}`}>
+            {url ? <img src={url} alt="" className="h-full w-full object-contain" /> : <Package className="h-5 w-5" />}
         </span>
     );
 }

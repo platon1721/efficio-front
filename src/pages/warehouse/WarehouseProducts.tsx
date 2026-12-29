@@ -4,7 +4,7 @@ import { Layers, Package, Plus, Warehouse as WarehouseIcon, X } from 'lucide-rea
 import { toast } from 'sonner';
 import { getApiError } from '../../api/client';
 import { warehousesApi } from '../../api/warehouses';
-import { ProductImage } from '../../components/products/ProductImage';
+import { ProductPicture } from '../../components/products/ProductPicture';
 import { typeTree, withInnerTypes } from '../../components/products/productRules';
 import { EmptyState, FormDialog, PrimaryButton, SearchInput, Toolbar, formInput } from '../../components/ui';
 import type { Warehouse, WarehouseItem } from '../../types/api';
@@ -54,7 +54,7 @@ export function WarehouseProducts({ tenantId, warehouse }: { tenantId: string; w
                 <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
                     {visible.map((item) => (
                         <li key={item.id} className={`flex items-center gap-4 px-4 py-3 ${item.isActive ? '' : 'opacity-60'}`}>
-                            <ProductImage tenantId={tenantId} product={item} />
+                            <ProductPicture tenantId={tenantId} product={item} />
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate font-medium text-gray-900">{item.name}{!item.isActive && ' (not in use)'}</span>
                                 <span className="block truncate text-sm text-gray-500">{item.typeName ?? 'No type'}</span>
