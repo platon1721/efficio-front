@@ -5,8 +5,8 @@ import { Boxes, Building2, ChevronDown, ChevronRight, Warehouse } from 'lucide-r
 import { tenantsApi } from '../../api/tenants';
 import { departmentsApi, departmentLinksApi } from '../../api/departments';
 import { useCompanyAccess } from '../../access/useCompanyAccess';
-import { Breadcrumb, SectionCard } from '../../components/detail';
-import { EmptyState, SearchInput } from '../../components/ui';
+import { Breadcrumb } from '../../components/detail';
+import { EmptyState, SearchInput, Toolbar } from '../../components/ui';
 import { buildTree, filterTree, toRows, type DepartmentRow } from './departmentTree';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -15,6 +15,7 @@ export function DepartmentsPage() {
     const { tenantId } = useParams<{ tenantId: string }>();
     const navigate = useNavigate();
     const [search, setSearch] = useState('');
+    const [showWarehouses, setShowWarehouses] = useState(true);
     const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
     const { access } = useCompanyAccess(tenantId);
 
@@ -38,8 +39,10 @@ export function DepartmentsPage() {
 
     const isLoading = loadingDepartments || loadingLinks;
     const isError = departmentsFailed || linksFailed;
-    const { roots, looseWarehouses } = buildTree(departments, links);
     const realCount = departments.filter((d) => !d.isWarehouse).length;
+    const warehouseCount = departments.length - realCount;
+    // Someone who runs only warehouses has nothing else to see here.
+    const roots = buildTree(departments, links, showWarehouses || realCount === 0);
     const q = search.trim().toLowerCase();
     const shown = q
         ? filterTree(roots, (d) => [d.name, d.description, d.departmentTypeName].some((text) => text?.toLowerCase().includes(q)))
@@ -85,7 +88,17 @@ export function DepartmentsPage() {
                 <EmptyState icon={Building2} text="No departments yet. The root department is created automatically when the company is set up." />
             ) : (
                 <>
-                    {realCount > 1 && <SearchInput value={search} onChange={setSearch} placeholder="Search departments" />}
+                    {departments.length > 1 && (
+                        <Toolbar>
+                            <SearchInput value={search} onChange={setSearch} placeholder="Search departments" />
+                            {realCount > 0 && warehouseCount > 0 && (
+                                <label className="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-600 hover:bg-gray-50">
+                                    <input type="checkbox" checked={showWarehouses} onChange={(e) => setShowWarehouses(e.target.checked)} className="h-4 w-4 accent-amber-600" />
+                                    Show warehouses
+                                </label>
+                            )}
+                        </Toolbar>
+                    )}
                     {rows.length > 0 ? (
                         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                             <table className="w-full table-fixed">
@@ -111,27 +124,12 @@ export function DepartmentsPage() {
                                 </tbody>
                             </table>
                         </div>
-                    ) : realCount > 0 && (
+                    ) : (
                         <EmptyState icon={Building2} text="No departments match." actionLabel="Clear search" onAction={() => setSearch('')} />
                     )}
-                    {realCount > 0 && <p className="text-sm text-gray-500">{plural(realCount, 'department')}</p>}
-
-                    {looseWarehouses.length > 0 && (
-                        <section className="space-y-3">
-                            <h2 className="text-lg font-medium text-gray-900">Warehouses you manage</h2>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                {looseWarehouses.map((w) => (
-                                    <SectionCard
-                                        key={w.id}
-                                        to={`/tenants/${tenantId}/departments/${w.id}`}
-                                        icon={<Warehouse className="h-5 w-5 text-amber-600" />}
-                                        title={w.name}
-                                        description={w.description || 'Its people, roles and settings.'}
-                                    />
-                                ))}
-                            </div>
-                        </section>
-                    )}
+                    <p className="text-sm text-gray-500">
+                        {[realCount > 0 && plural(realCount, 'department'), warehouseCount > 0 && plural(warehouseCount, 'warehouse')].filter(Boolean).join(' · ')}
+                    </p>
                 </>
             )}
         </div>
@@ -141,6 +139,7 @@ export function DepartmentsPage() {
 function Row({ row: { node, lines }, to, open, onToggle }: { row: DepartmentRow; to: string; open: boolean; onToggle?: () => void }) {
     const navigate = useNavigate();
     const { department, children, warehouses } = node;
+    const Icon = department.isWarehouse ? Warehouse : Building2;
 
     return (
         <tr onClick={() => navigate(to)} className="cursor-pointer hover:bg-gray-50">
@@ -156,10 +155,10 @@ function Row({ row: { node, lines }, to, open, onToggle }: { row: DepartmentRow;
                             )}
                         </span>
                     ))}
-                    <span className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                        <Building2 className="h-5 w-5" />
+                    <span className={`mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${department.isWarehouse ? 'bg-amber-50 text-amber-600' : 'bg-brand-50 text-brand-600'}`}>
+                        <Icon className="h-5 w-5" />
                     </span>
-                    <Link to={to} onClick={(e) => e.stopPropagation()} title={department.name} className="min-w-0 truncate text-sm font-semibold text-gray-900 hover:text-brand-700">
+                    <Link to={to} onClick={(e) => e.stopPropagation()} title={department.name} className="line-clamp-2 min-w-0 break-words text-sm font-semibold text-gray-900 hover:text-brand-700">
                         {department.name}
                     </Link>
                     {children.length > 0 && onToggle && (
@@ -176,7 +175,7 @@ function Row({ row: { node, lines }, to, open, onToggle }: { row: DepartmentRow;
                 </div>
             </td>
             <td className="hidden px-3 lg:table-cell">
-                <span className="inline-block max-w-full truncate rounded-full bg-purple-50 px-2.5 py-0.5 align-middle text-xs font-medium text-purple-700">
+                <span className={`inline-block max-w-full truncate rounded-full px-2.5 py-0.5 align-middle text-xs font-medium ${department.isWarehouse ? 'bg-amber-50 text-amber-700' : 'bg-purple-50 text-purple-700'}`}>
                     {department.departmentTypeName ?? '—'}
                 </span>
             </td>

@@ -2,8 +2,8 @@ import type { Department, DepartmentLink } from '../../types/api';
 
 export interface DepartmentNode {
     department: Department;
-    /** Real departments under this one; warehouses are only counted. */
     children: DepartmentNode[];
+    /** All warehouses of a department, those inside others too. */
     warehouses: number;
 }
 
@@ -39,23 +39,21 @@ export function countWarehouses(departments: Department[], links: DepartmentLink
     return counts;
 }
 
-/**
- * Departments as a tree. A warehouse counts for the department it belongs to, also through other warehouses.
- * One whose department the user can't open is returned on its own, so it can still be reached.
- */
-export function buildTree(departments: Department[], links: DepartmentLink[]) {
-    const real = departments.filter((d) => !d.isWarehouse).sort(byName);
-    const parentOf = new Map(departments.map((d) => [d.id, pathTo(d.id, departments, links).filter((p) => !p.isWarehouse).at(-1)?.id]));
-
+/** Departments as a tree, those with nothing visible above them at the top. Warehouses come after departments, or not at all. */
+export function buildTree(departments: Department[], links: DepartmentLink[], withWarehouses: boolean): DepartmentNode[] {
+    const shown = departments
+        .filter((d) => withWarehouses || !d.isWarehouse)
+        .sort((a, b) => Number(a.isWarehouse) - Number(b.isWarehouse) || byName(a, b));
+    const parentOf = new Map(shown.map((d) =>
+        [d.id, pathTo(d.id, departments, links).filter((p) => withWarehouses || !p.isWarehouse).at(-1)?.id]));
     const counts = countWarehouses(departments, links);
-    const looseWarehouses = departments.filter((d) => d.isWarehouse && !parentOf.get(d.id)).sort(byName);
 
     const build = (department: Department): DepartmentNode => ({
         department,
-        children: real.filter((d) => parentOf.get(d.id) === department.id).map(build),
-        warehouses: counts.get(department.id) ?? 0,
+        children: shown.filter((d) => parentOf.get(d.id) === department.id).map(build),
+        warehouses: department.isWarehouse ? 0 : counts.get(department.id) ?? 0,
     });
-    return { roots: real.filter((d) => !parentOf.get(d.id)).map(build), looseWarehouses };
+    return shown.filter((d) => !parentOf.get(d.id)).map(build);
 }
 
 /** Keeps what matches, and what it is in. */
