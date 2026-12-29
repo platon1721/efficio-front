@@ -237,6 +237,7 @@ export interface Department {
     description?: string;
     departmentTypeId: string;
     departmentTypeName?: string;
+    isWarehouse: boolean;
 }
 
 export interface CreateDepartmentRequest {
@@ -275,6 +276,7 @@ export interface DepartmentLink {
     childDepartmentId: string;
     parentDepartmentName?: string;
     childDepartmentName?: string;
+    childIsWarehouse: boolean;
     canOpenChild: boolean;
 }
 

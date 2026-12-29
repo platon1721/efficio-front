@@ -44,7 +44,7 @@ export function TenantDetailPage() {
             />
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {access?.departments && <StatCard label="Departments" value={departments?.length ?? '—'} />}
+                {access?.departments && <StatCard label="Departments" value={departments?.filter((d) => !d.isWarehouse).length ?? '—'} />}
                 {access?.departmentTypes && <StatCard label="Department types" value={types?.length ?? '—'} />}
                 <StatCard label="Modules" value={namesOfModules(tenant.modules).join(', ') || '—'} />
             </div>

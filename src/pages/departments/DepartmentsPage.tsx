@@ -1,14 +1,21 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Boxes } from 'lucide-react';
+import { Boxes, Building2, ChevronDown, ChevronRight, Warehouse } from 'lucide-react';
 import { tenantsApi } from '../../api/tenants';
-import { departmentsApi } from '../../api/departments';
+import { departmentsApi, departmentLinksApi } from '../../api/departments';
 import { useCompanyAccess } from '../../access/useCompanyAccess';
-import { Breadcrumb } from '../../components/detail';
+import { Breadcrumb, SectionCard } from '../../components/detail';
+import { EmptyState, SearchInput } from '../../components/ui';
+import { buildTree, filterTree, toRows, type DepartmentRow } from './departmentTree';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function DepartmentsPage() {
     const { tenantId } = useParams<{ tenantId: string }>();
     const navigate = useNavigate();
+    const [search, setSearch] = useState('');
+    const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
     const { access } = useCompanyAccess(tenantId);
 
     const { data: tenant } = useQuery({
@@ -17,10 +24,31 @@ export function DepartmentsPage() {
         enabled: !!tenantId,
     });
 
-    const { data: departments, isLoading } = useQuery({
+    const { data: departments = [], isLoading: loadingDepartments, isError: departmentsFailed } = useQuery({
         queryKey: ['departments', tenantId],
         queryFn: () => departmentsApi.getAll(tenantId!),
         enabled: !!tenantId,
+    });
+
+    const { data: links = [], isLoading: loadingLinks, isError: linksFailed } = useQuery({
+        queryKey: ['department-links', tenantId],
+        queryFn: () => departmentLinksApi.getAll(tenantId!),
+        enabled: !!tenantId,
+    });
+
+    const isLoading = loadingDepartments || loadingLinks;
+    const isError = departmentsFailed || linksFailed;
+    const { roots, looseWarehouses } = buildTree(departments, links);
+    const realCount = departments.filter((d) => !d.isWarehouse).length;
+    const q = search.trim().toLowerCase();
+    const shown = q
+        ? filterTree(roots, (d) => [d.name, d.description, d.departmentTypeName].some((text) => text?.toLowerCase().includes(q)))
+        : roots;
+    const rows = toRows(shown, (id) => !q && closed.has(id));
+    const toggle = (id: string) => setClosed((now) => {
+        const next = new Set(now);
+        if (!next.delete(id)) next.add(id);
+        return next;
     });
 
     return (
@@ -33,7 +61,7 @@ export function DepartmentsPage() {
                 ]}
             />
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Departments</h1>
                     <p className="text-sm text-gray-500">The departments you manage in this company</p>
@@ -51,46 +79,122 @@ export function DepartmentsPage() {
 
             {isLoading ? (
                 <p className="text-sm text-gray-500">Loading...</p>
-            ) : departments && departments.length > 0 ? (
-                <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-                    <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
-                        <tr>
-                            <th className="px-5 py-3 text-left text-xs font-medium uppercase text-gray-500">Name</th>
-                            <th className="px-5 py-3 text-left text-xs font-medium uppercase text-gray-500">Type</th>
-                            <th className="px-5 py-3 text-left text-xs font-medium uppercase text-gray-500">Description</th>
-                            <th className="px-5 py-3"></th>
-                        </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                        {departments.map((dept) => (
-                            <tr
-                                key={dept.id}
-                                onClick={() => navigate(`/tenants/${tenantId}/departments/${dept.id}`)}
-                                className="cursor-pointer hover:bg-gray-50"
-                            >
-                                <td className="px-5 py-3.5 text-sm font-medium text-gray-900">{dept.name}</td>
-                                <td className="px-5 py-3.5">
-                    <span className="inline-flex rounded-full bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-700">
-                      {dept.departmentTypeName ?? '—'}
-                    </span>
-                                </td>
-                                <td className="px-5 py-3.5 text-sm text-gray-500">{dept.description ?? '—'}</td>
-                                <td className="px-5 py-3.5 text-right">
-                                    <ChevronRight className="ml-auto h-4 w-4 text-gray-400" />
-                                </td>
-                            </tr>
-                        ))}
-                        </tbody>
-                    </table>
-                </div>
+            ) : isError ? (
+                <EmptyState icon={Building2} text="Couldn't load the departments. Try again in a moment." />
+            ) : departments.length === 0 ? (
+                <EmptyState icon={Building2} text="No departments yet. The root department is created automatically when the company is set up." />
             ) : (
-                <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
-                    <p className="text-sm text-gray-500">
-                        No departments yet. The root department is created automatically when the company is set up.
-                    </p>
-                </div>
+                <>
+                    {realCount > 1 && <SearchInput value={search} onChange={setSearch} placeholder="Search departments" />}
+                    {rows.length > 0 ? (
+                        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+                            <table className="w-full table-fixed">
+                                <thead className="border-b border-gray-200 bg-gray-50 text-left text-xs font-medium uppercase text-gray-500">
+                                    <tr>
+                                        <th className="px-5 py-3 font-medium">Name</th>
+                                        <th className="hidden w-44 px-3 py-3 font-medium lg:table-cell">Type</th>
+                                        <th className="hidden w-[24%] px-3 py-3 font-medium xl:table-cell">Description</th>
+                                        <th className="w-20 px-3 py-3 font-medium lg:w-44"><span className="max-lg:sr-only">Warehouses</span></th>
+                                        <th className="w-12"><span className="sr-only">Open</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100">
+                                    {rows.map((row) => (
+                                        <Row
+                                            key={row.node.department.id}
+                                            row={row}
+                                            to={`/tenants/${tenantId}/departments/${row.node.department.id}`}
+                                            open={!!q || !closed.has(row.node.department.id)}
+                                            onToggle={q ? undefined : () => toggle(row.node.department.id)}
+                                        />
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : realCount > 0 && (
+                        <EmptyState icon={Building2} text="No departments match." actionLabel="Clear search" onAction={() => setSearch('')} />
+                    )}
+                    {realCount > 0 && <p className="text-sm text-gray-500">{plural(realCount, 'department')}</p>}
+
+                    {looseWarehouses.length > 0 && (
+                        <section className="space-y-3">
+                            <h2 className="text-lg font-medium text-gray-900">Warehouses you manage</h2>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                {looseWarehouses.map((w) => (
+                                    <SectionCard
+                                        key={w.id}
+                                        to={`/tenants/${tenantId}/departments/${w.id}`}
+                                        icon={<Warehouse className="h-5 w-5 text-amber-600" />}
+                                        title={w.name}
+                                        description={w.description || 'Its people, roles and settings.'}
+                                    />
+                                ))}
+                            </div>
+                        </section>
+                    )}
+                </>
             )}
         </div>
+    );
+}
+
+function Row({ row: { node, lines }, to, open, onToggle }: { row: DepartmentRow; to: string; open: boolean; onToggle?: () => void }) {
+    const navigate = useNavigate();
+    const { department, children, warehouses } = node;
+
+    return (
+        <tr onClick={() => navigate(to)} className="cursor-pointer hover:bg-gray-50">
+            <td className="py-0 pl-3 pr-2 sm:pl-5">
+                <div className="flex h-16 items-center">
+                    {lines.map((goesOn, i) => (
+                        <span key={i} aria-hidden className="relative h-full w-6 shrink-0 sm:w-9">
+                            {(goesOn || i === lines.length - 1) && (
+                                <span className={`absolute left-2.5 top-0 w-px bg-gray-300 sm:left-4 ${goesOn ? 'h-full' : 'h-6'}`} />
+                            )}
+                            {i === lines.length - 1 && (
+                                <span className="absolute left-2.5 top-6 h-2 w-3 rounded-bl-lg border-b border-l border-gray-300 sm:left-4 sm:w-4" />
+                            )}
+                        </span>
+                    ))}
+                    <span className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                        <Building2 className="h-5 w-5" />
+                    </span>
+                    <Link to={to} onClick={(e) => e.stopPropagation()} title={department.name} className="min-w-0 truncate text-sm font-semibold text-gray-900 hover:text-brand-700">
+                        {department.name}
+                    </Link>
+                    {children.length > 0 && onToggle && (
+                        <button
+                            type="button"
+                            aria-label={`${open ? 'Hide' : 'Show'} what is in ${department.name}`}
+                            aria-expanded={open}
+                            onClick={(e) => { e.stopPropagation(); onToggle(); }}
+                            className="ml-1 shrink-0 rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                        >
+                            <ChevronDown className={`h-4 w-4 transition ${open ? '' : '-rotate-90'}`} />
+                        </button>
+                    )}
+                </div>
+            </td>
+            <td className="hidden px-3 lg:table-cell">
+                <span className="inline-block max-w-full truncate rounded-full bg-purple-50 px-2.5 py-0.5 align-middle text-xs font-medium text-purple-700">
+                    {department.departmentTypeName ?? '—'}
+                </span>
+            </td>
+            <td className="hidden truncate px-3 text-sm text-gray-500 xl:table-cell" title={department.description ?? undefined}>{department.description || '—'}</td>
+            <td className="px-3 text-sm text-gray-500">
+                {warehouses > 0 ? (
+                    <Link
+                        to={`${to}#warehouses`}
+                        onClick={(e) => e.stopPropagation()}
+                        aria-label={`${plural(warehouses, 'warehouse')} of ${department.name}`}
+                        className="inline-flex items-center gap-2 whitespace-nowrap hover:text-brand-700"
+                    >
+                        <Warehouse className="h-5 w-5 shrink-0 text-amber-600" />
+                        <span className="underline underline-offset-2">{warehouses}<span className="max-lg:hidden"> warehouse{warehouses === 1 ? '' : 's'}</span></span>
+                    </Link>
+                ) : <span className="max-lg:hidden">—</span>}
+            </td>
+            <td className="pr-4"><ChevronRight className="ml-auto h-4 w-4 text-gray-400" /></td>
+        </tr>
     );
 }

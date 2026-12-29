@@ -21,7 +21,7 @@ export function NewWarehouseDialog({ tenantId, places, onClose }: { tenantId: st
         try {
             await warehousesApi.create(tenantId, { name: name.trim(), description: description.trim() || undefined, parentId });
             toast.success(`${name.trim()} created. Give people a role in it to let them in.`);
-            await Promise.all([['warehouses', tenantId], ['warehouse-places', tenantId], ['departments', tenantId], ['department-children']]
+            await Promise.all([['warehouses', tenantId], ['warehouse-places', tenantId], ['departments', tenantId], ['department-children'], ['department-links', tenantId]]
                 .map((queryKey) => queryClient.invalidateQueries({ queryKey })));
             onClose();
         } catch (error) {
