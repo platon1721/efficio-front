@@ -6,5 +6,8 @@ export function parseAmount(text: string): number | null {
     return value > 0 ? value : null;
 }
 
+/** For reading: at most two decimals, so a third of a bottle is 0.33. */
+export const roundAmount = (value: number) => String(Number(value.toFixed(2)));
+
 /** Without needless zeros: 2 rather than 2.000000. */
 export const formatAmount = (value: number) => String(Number(value.toFixed(6)));

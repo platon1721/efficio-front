@@ -97,6 +97,78 @@ export interface Warehouse {
     canManage: boolean;
 }
 
+/** Where a new warehouse can go. */
+export interface WarehousePlace {
+    id: string;
+    name: string;
+    isWarehouse: boolean;
+}
+
+/** A product as a warehouse shows it, with what is needed to count it. */
+export interface WarehouseItem {
+    id: string;
+    name: string;
+    productTypeId?: string | null;
+    /** With the types it is in: "Drinks › Alcohol › Beer". */
+    typeName?: string | null;
+    barcode?: string | null;
+    imageVersion?: string | null;
+    isActive: boolean;
+    /** Made of other products; counting it adds those. */
+    isRecipe: boolean;
+    parts?: string | null;
+    unitSymbol: string;
+    contentQuantity?: number | null;
+    contentUnitSymbol?: string | null;
+    /** Units an amount can be given in; the first is its own. */
+    units: { id: string; symbol: string }[];
+    packages: ProductPackage[];
+}
+
+export interface InventorySummary {
+    id: string;
+    number: string;
+    warehouseId: string;
+    warehouseName: string;
+    isCompleted: boolean;
+    comment?: string | null;
+    startedAt: string;
+    startedBy?: string | null;
+    completedAt?: string | null;
+    completedBy?: string | null;
+    participants: Option[];
+    countedProducts: number;
+}
+
+export interface InventoryEntry {
+    id: string;
+    productId: string;
+    enteredQuantity: number;
+    enteredUnit: string;
+    /** In the product's own unit. */
+    quantity: number;
+    /** Set when it came from counting something made by a recipe. */
+    fromRecipe?: string | null;
+    enteredBy?: string | null;
+    enteredAt: string;
+    canRemove: boolean;
+}
+
+export interface Inventory extends InventorySummary {
+    canManage: boolean;
+    /** What can be counted. Empty once completed. */
+    items: WarehouseItem[];
+    entries: InventoryEntry[];
+    totals: { productId: string; name: string; quantity: number; unitSymbol: string }[];
+}
+
+/** So many of a unit, or of a package of the product. */
+export interface CountEntry {
+    quantity: number;
+    unitId?: string;
+    package?: string;
+}
+
 // ==================== Products ====================
 
 export type UnitDimension = 'Count' | 'Mass' | 'Volume';
@@ -126,6 +198,14 @@ export interface ProductComponent {
     unitId: string;
 }
 
+/** What a product also comes in, e.g. a case of 24. */
+export interface ProductPackage {
+    name: string;
+    /** In the unit the product is counted in. */
+    quantity: number;
+    barcode?: string | null;
+}
+
 export interface Product {
     id: string;
     name: string;
@@ -143,6 +223,7 @@ export interface Product {
     isActive: boolean;
     /** The recipe for one piece. Empty for something bought. */
     components: ProductComponent[];
+    packages: ProductPackage[];
 }
 
 export type SaveProductRequest = Omit<Product, 'id' | 'imageVersion'>;

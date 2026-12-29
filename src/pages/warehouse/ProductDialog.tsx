@@ -4,6 +4,8 @@ import { ImagePlus, Package, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getApiError } from '../../api/client';
 import { productsApi } from '../../api/products';
+import { PackageEditor } from '../../components/products/PackageEditor';
+import { packagesComplete, type PackageLine } from '../../components/products/packages';
 import { RecipeEditor, type RecipeLine } from '../../components/products/RecipeEditor';
 import { useObjectUrl, useProductImage } from '../../components/products/useProductImage';
 import { byId, typeTree } from '../../components/products/productRules';
@@ -16,7 +18,6 @@ interface Fields {
     name: string;
     typeId: string;
     unitId: string;
-    made: boolean;
     content: string;
     contentUnitId: string;
     barcode: string;
@@ -24,6 +25,7 @@ interface Fields {
     instructions: string;
     active: boolean;
     recipe: RecipeLine[];
+    packages: PackageLine[];
 }
 
 function initialFields(product: Product | undefined, units: Unit[]): Fields {
@@ -31,7 +33,6 @@ function initialFields(product: Product | undefined, units: Unit[]): Fields {
         name: product?.name ?? '',
         typeId: product?.productTypeId ?? '',
         unitId: product?.unitId ?? units.find((u) => u.dimension === 'Count')?.id ?? units[0]?.id ?? '',
-        made: !!product && product.components.length > 0,
         content: product?.contentQuantity ? formatAmount(product.contentQuantity) : '',
         contentUnitId: product?.contentUnitId ?? units.find((u) => u.symbol === 'cl')?.id ?? units.find((u) => u.dimension !== 'Count')?.id ?? '',
         barcode: product?.barcode ?? '',
@@ -39,12 +40,15 @@ function initialFields(product: Product | undefined, units: Unit[]): Fields {
         instructions: product?.instructions ?? '',
         active: product?.isActive ?? true,
         recipe: product?.components.map((c) => ({ productId: c.productId, amount: formatAmount(c.quantity), unitId: c.unitId })) ?? [],
+        packages: product?.packages.map((p) => ({ key: p.name, name: p.name, amount: formatAmount(p.quantity), barcode: p.barcode ?? '' })) ?? [],
     };
 }
 
 /** Add, edit or just look at a product: something bought, or made of others by a recipe. */
-export function ProductDialog({ tenantId, product, products, types, units, readOnly, onClose }: {
+export function ProductDialog({ tenantId, kind, product, products, types, units, readOnly, onClose }: {
     tenantId: string;
+    /** Something bought, or made of other products. */
+    kind: 'products' | 'recipes';
     /** None for a new one. */
     product?: Product;
     products: Product[];
@@ -53,6 +57,7 @@ export function ProductDialog({ tenantId, product, products, types, units, readO
     readOnly: boolean;
     onClose: () => void;
 }) {
+    const made = kind === 'recipes';
     const queryClient = useQueryClient();
     const [initial] = useState(() => initialFields(product, units));
     const [f, setF] = useState(initial);
@@ -62,19 +67,17 @@ export function ProductDialog({ tenantId, product, products, types, units, readO
     const [busy, setBusy] = useState(false);
 
     const countUnits = units.filter((u) => u.dimension === 'Count');
-    const counted = byId(units).get(f.unitId)?.dimension === 'Count';
+    const unit = byId(units).get(f.unitId);
+    const counted = unit?.dimension === 'Count';
     const dirty = picture !== undefined || JSON.stringify(f) !== JSON.stringify(initial);
 
     const content = parseAmount(f.content);
-    const contentWrong = !f.made && counted && f.content.trim() !== '' && content === null;
-    const recipeWrong = f.made && (f.recipe.length === 0 || f.recipe.some((l) => parseAmount(l.amount) === null || !l.unitId));
-
-    const setMade = (made: boolean) =>
-        // A recipe is for one piece, so what is made is counted in pieces.
-        set({ made, unitId: made && !counted ? countUnits[0]?.id ?? f.unitId : f.unitId });
+    const contentWrong = !made && counted && f.content.trim() !== '' && content === null;
+    const packagesWrong = !made && !packagesComplete(f.packages);
+    const recipeWrong = made && (f.recipe.length === 0 || f.recipe.some((l) => parseAmount(l.amount) === null || !l.unitId));
 
     const request = (): SaveProductRequest => {
-        const holds = !f.made && counted && content !== null;
+        const holds = !made && counted && content !== null;
         return {
             name: f.name.trim(),
             description: f.description.trim() || null,
@@ -85,7 +88,8 @@ export function ProductDialog({ tenantId, product, products, types, units, readO
             contentUnitId: holds ? f.contentUnitId : null,
             barcode: f.barcode.trim() || null,
             isActive: f.active,
-            components: f.made ? f.recipe.map((l) => ({ productId: l.productId, quantity: parseAmount(l.amount)!, unitId: l.unitId })) : [],
+            components: made ? f.recipe.map((l) => ({ productId: l.productId, quantity: parseAmount(l.amount)!, unitId: l.unitId })) : [],
+            packages: made ? [] : f.packages.map((p) => ({ name: p.name.trim(), quantity: parseAmount(p.amount)!, barcode: p.barcode.trim() || null })),
         };
     };
 
@@ -118,7 +122,7 @@ export function ProductDialog({ tenantId, product, products, types, units, readO
         setBusy(true);
         try {
             await productsApi.delete(tenantId, product.id);
-            toast.success('Product deleted');
+            toast.success('Deleted');
             await refresh();
             onClose();
         } catch (error) {
@@ -130,9 +134,9 @@ export function ProductDialog({ tenantId, product, products, types, units, readO
     return (
         <FormDialog
             wide
-            title={product ? product.name : 'New product'}
+            title={product ? product.name : made ? 'New recipe' : 'New product'}
             dirty={dirty}
-            canSave={dirty && !!f.name.trim() && !!f.unitId && !contentWrong && !recipeWrong}
+            canSave={dirty && !!f.name.trim() && !!f.unitId && !contentWrong && !packagesWrong && !recipeWrong}
             saving={busy}
             onSave={() => void save()}
             onClose={onClose}
@@ -148,7 +152,7 @@ export function ProductDialog({ tenantId, product, products, types, units, readO
                 <div className="min-w-0 flex-1 space-y-4">
                     <label className={formLabel}>
                         Name
-                        <input autoFocus={!product} maxLength={128} value={f.name} onChange={(e) => set({ name: e.target.value })} className={formInput} placeholder="e.g. Coca-Cola 0.33" />
+                        <input autoFocus={!product} maxLength={128} value={f.name} onChange={(e) => set({ name: e.target.value })} className={formInput} placeholder={made ? 'e.g. Negroni' : 'e.g. Coca-Cola 0.33'} />
                     </label>
                     <label className={formLabel}>
                         Type
@@ -160,45 +164,43 @@ export function ProductDialog({ tenantId, product, products, types, units, readO
                 </div>
             </div>
 
-            <div role="radiogroup" aria-label="Where it comes from" className="grid gap-2 sm:grid-cols-2">
-                <Choice on={!f.made} onClick={() => setMade(false)} title="Bought" text="Kept in the warehouse" />
-                <Choice on={f.made} onClick={() => setMade(true)} title="Made by a recipe" text="A cocktail or a mix; its parts are what counts" />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className={`grid gap-4 sm:grid-cols-2 ${made && countUnits.length < 2 ? 'hidden' : ''}`}>
                 <label className={formLabel}>
                     Counted in
                     <select value={f.unitId} onChange={(e) => set({ unitId: e.target.value })} className={formInput}>
-                        {(f.made ? countUnits : units).map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
+                        {(made ? countUnits : units).map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
                     </select>
                 </label>
-                {!f.made && counted && (
+                {!made && counted && (
                     <div>
-                        <span className={formLabel}>One holds</span>
+                        <span className={formLabel}>Size of one {unit?.name.toLowerCase()} <span className="font-normal text-gray-400">(optional)</span></span>
                         <div className="mt-1 flex gap-2">
-                            <input inputMode="decimal" aria-label="How much one holds" aria-invalid={contentWrong} value={f.content} onChange={(e) => set({ content: e.target.value })} placeholder="e.g. 70" className={`${formInput} mt-0! ${contentWrong ? 'border-red-400!' : ''}`} />
+                            <input inputMode="decimal" aria-label="How much one holds" aria-invalid={contentWrong} value={f.content} onChange={(e) => set({ content: e.target.value })} placeholder="e.g. 33" className={`${formInput} mt-0! ${contentWrong ? 'border-red-400!' : ''}`} />
                             <select aria-label="Unit of what one holds" value={f.contentUnitId} onChange={(e) => set({ contentUnitId: e.target.value })} className={`${formInput} mt-0! w-28!`}>
                                 {units.filter((u) => u.dimension !== 'Count').map((u) => <option key={u.id} value={u.id}>{u.symbol}</option>)}
                             </select>
                         </div>
-                        <p className="mt-1 text-xs text-gray-500">Needed to use it in recipes, e.g. 2 cl from a bottle.</p>
+                        <p className="mt-1 text-xs text-gray-500">How big one bottle or can is, e.g. 33 cl. It is still counted in {unit?.symbol}; the size is for recipes.</p>
                     </div>
                 )}
             </div>
 
-            {f.made && (
+            {!made && <PackageEditor lines={f.packages} onChange={(packages) => set({ packages })} unitSymbol={unit?.symbol ?? ''} />}
+            {made && (
                 <RecipeEditor lines={f.recipe} onChange={(recipe) => set({ recipe })} products={products} units={units} exclude={product?.id} productName={f.name} />
             )}
 
-            <label className={formLabel}>
-                Barcode <span className="font-normal text-gray-400">(optional)</span>
-                <input maxLength={32} value={f.barcode} onChange={(e) => set({ barcode: e.target.value })} className={formInput} placeholder="The number under the bars" />
-            </label>
+            {!made && (
+                <label className={formLabel}>
+                    Barcode <span className="font-normal text-gray-400">(optional)</span>
+                    <input maxLength={32} value={f.barcode} onChange={(e) => set({ barcode: e.target.value })} className={formInput} placeholder="The number under the bars" />
+                </label>
+            )}
             <label className={formLabel}>
                 Description <span className="font-normal text-gray-400">(optional)</span>
                 <textarea rows={2} maxLength={1000} value={f.description} onChange={(e) => set({ description: e.target.value })} className={formInput} />
             </label>
-            {f.made && (
+            {made && (
                 <label className={formLabel}>
                     How to make it <span className="font-normal text-gray-400">(optional)</span>
                     <textarea rows={4} maxLength={4000} value={f.instructions} onChange={(e) => set({ instructions: e.target.value })} className={formInput} />
@@ -211,21 +213,6 @@ export function ProductDialog({ tenantId, product, products, types, units, readO
                 </label>
             )}
         </FormDialog>
-    );
-}
-
-function Choice({ on, onClick, title, text }: { on: boolean; onClick: () => void; title: string; text: string }) {
-    return (
-        <button
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={onClick}
-            className={`rounded-xl border-2 px-4 py-3 text-left transition ${on ? 'border-brand-500 bg-brand-50' : 'border-gray-200 hover:border-gray-300'}`}
-        >
-            <span className="block text-sm font-semibold text-gray-900">{title}</span>
-            <span className="block text-xs text-gray-500">{text}</span>
-        </button>
     );
 }
 

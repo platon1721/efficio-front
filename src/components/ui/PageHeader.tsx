@@ -23,7 +23,7 @@ export function PageHeader({
     action?: ReactNode;
 }) {
     return (
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-4 max-sm:flex-wrap">
             <div className="flex min-w-0 items-center gap-4">
                 <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${tones[tone]}`}>
                     <Icon className="h-7 w-7" />

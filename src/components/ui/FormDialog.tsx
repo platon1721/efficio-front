@@ -6,7 +6,7 @@ export const formInput = 'mt-1 block w-full rounded-lg border border-gray-300 bg
 export const formLabel = 'block text-sm font-medium text-gray-700';
 
 /** The frame of a form in a window: title, fields that scroll, and the buttons. */
-export function FormDialog({ title, dirty, canSave, saving, onSave, onClose, readOnly = false, wide = false, footer, children }: {
+export function FormDialog({ title, dirty, canSave, saving, onSave, onClose, saveLabel = 'Save', readOnly = false, wide = false, footer, children }: {
     title: string;
     /** Unsaved input: closing asks first. */
     dirty: boolean;
@@ -14,6 +14,7 @@ export function FormDialog({ title, dirty, canSave, saving, onSave, onClose, rea
     saving: boolean;
     onSave: () => void;
     onClose: () => void;
+    saveLabel?: string;
     /** Only for looking: the fields are off and there is nothing to save. */
     readOnly?: boolean;
     wide?: boolean;
@@ -46,7 +47,7 @@ export function FormDialog({ title, dirty, canSave, saving, onSave, onClose, rea
                     </button>
                     {!readOnly && (
                         <button type="submit" disabled={!canSave || saving} className="rounded-lg bg-brand-gradient px-3 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50">
-                            {saving ? 'Saving...' : 'Save'}
+                            {saving ? 'Saving...' : saveLabel}
                         </button>
                     )}
                 </div>

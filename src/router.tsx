@@ -27,6 +27,8 @@ import { WarehouseLayout } from './pages/warehouse/WarehouseLayout';
 import { WarehousePage } from './pages/warehouse/WarehousePage';
 import { ProductsPage } from './pages/warehouse/ProductsPage';
 import { ProductSetupPage } from './pages/warehouse/ProductSetupPage';
+import { WarehouseDetailPage } from './pages/warehouse/WarehouseDetailPage';
+import { InventoryPage } from './pages/warehouse/InventoryPage';
 
 export const router = createBrowserRouter([
     // Public routes
@@ -84,10 +86,14 @@ export const router = createBrowserRouter([
                         element: <WarehouseLayout />,
                         children: [
                             { index: true, element: <WarehousePage /> },
-                            { path: 'products', element: <ProductsPage /> },
+                            { path: 'products', element: <ProductsPage key="products" kind="products" /> },
+                            { path: 'recipes', element: <ProductsPage key="recipes" kind="recipes" /> },
                             { path: 'setup', element: <ProductSetupPage /> },
+                            { path: ':warehouseId', element: <WarehouseDetailPage /> },
                         ],
                     },
+                    // Outside the warehouse pages: those asked to help may have no right to them.
+                    { path: '/inventories/:tenantId/:inventoryId', element: <InventoryPage /> },
                 ],
             },
         ],

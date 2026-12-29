@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-import { Outlet, Link, NavLink, useNavigate } from 'react-router-dom';
-import { LogOut, Building2, LayoutDashboard, Boxes, Key, Landmark, MessageSquare, ListTodo, Warehouse, type LucideIcon } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Outlet, Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { LogOut, Building2, LayoutDashboard, Boxes, Key, Landmark, MessageSquare, ListTodo, Menu, Warehouse, type LucideIcon } from 'lucide-react';
 import { Logo } from '../components/brand/Logo';
 import { toast } from 'sonner';
 import { useAuth } from '../auth/AuthProvider';
@@ -14,6 +14,10 @@ import { canAnywhere, openWarehouse, readProducts } from '../access/permissions'
 export function AppLayout() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
+    const { pathname } = useLocation();
+    /** On a phone the menu is hidden until asked for, and goes away once something is chosen. */
+    const [menuOpen, setMenuOpen] = useState(false);
+    useEffect(() => setMenuOpen(false), [pathname]);
     const { context, activeTenant } = useAccess();
     const tenants = context?.tenants ?? [];
     // The menu follows the chosen company, or in "All contexts" all of them together.
@@ -36,7 +40,8 @@ export function AppLayout() {
     return (
         <div className="flex h-screen bg-gray-50">
             {/* Sidebar */}
-            <aside className="flex w-64 shrink-0 flex-col border-r border-gray-200/80 bg-white">
+            {menuOpen && <div aria-hidden className="fixed inset-0 z-40 bg-black/30 md:hidden" onClick={() => setMenuOpen(false)} />}
+            <aside className={`${menuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-50 w-64 shrink-0 flex-col border-r border-gray-200/80 bg-white md:static md:z-auto md:flex`}>
                 <div className="flex h-16 items-center px-5">
                     <Link to="/" aria-label="Efficio home"><Logo size="sm" /></Link>
                 </div>
@@ -90,13 +95,16 @@ export function AppLayout() {
             </aside>
 
             {/* Main content */}
-            <main className="flex-1 overflow-auto">
+            <main className="min-w-0 flex-1 overflow-auto">
                 {/* Top bar */}
-                <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gray-200/80 bg-white/90 px-6 backdrop-blur">
+                <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gray-200/80 bg-white/90 px-4 backdrop-blur md:px-6">
+                    <button aria-label="Open menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="-ml-1 mr-2 rounded-lg p-2 text-gray-500 hover:bg-gray-100 md:hidden">
+                        <Menu className="h-5 w-5" />
+                    </button>
                     <ContextSelector />
                     <div className="ml-auto"><NotificationBell /></div>
                 </header>
-                <div className="mx-auto max-w-[1400px] p-6 lg:p-8">
+                <div className="mx-auto max-w-[1400px] p-4 md:p-6 lg:p-8">
                     <Outlet />
                 </div>
             </main>

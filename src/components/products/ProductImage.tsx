@@ -3,7 +3,7 @@ import type { Product } from '../../types/api';
 import { useProductImage } from './useProductImage';
 
 /** The product's picture in a square, or a box icon when it has none. */
-export function ProductImage({ tenantId, product, className = 'h-12 w-12' }: { tenantId: string; product: Product; className?: string }) {
+export function ProductImage({ tenantId, product, className = 'h-12 w-12' }: { tenantId: string; product: Pick<Product, 'id' | 'imageVersion'>; className?: string }) {
     const url = useProductImage(tenantId, product);
     return (
         <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 text-gray-300 ${className}`}>
