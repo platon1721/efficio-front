@@ -68,7 +68,7 @@ export function InventoryPage() {
     };
 
     return (
-        <div className="mx-auto max-w-3xl space-y-5">
+        <div className="mx-auto max-w-5xl space-y-5">
             <div className="flex items-start gap-2">
                 {inventory.canManage && (
                     <button aria-label="Back to the warehouse" onClick={() => navigate(`/warehouse/${inventory.warehouseId}?tab=inventories`)} className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700">

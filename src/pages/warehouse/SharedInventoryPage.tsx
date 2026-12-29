@@ -75,7 +75,7 @@ export function SharedInventoryPage() {
     };
 
     return (
-        <div className={`mx-auto space-y-5 ${chosen ? 'max-w-3xl' : 'max-w-5xl'}`}>
+        <div className="mx-auto max-w-5xl space-y-5">
             <div className="flex items-start gap-2">
                 {shared.canManage && (
                     <button aria-label="Back to inventories" onClick={() => navigate('/warehouse/inventories')} className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700">
@@ -172,7 +172,7 @@ function CountPart({ tenantId, part, onChange }: { tenantId: string; part: Share
             {/* In view while scrolling: the amounts go to this warehouse. */}
             <p className="sticky top-18 z-10 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
                 <WarehouseIcon className="h-5 w-5 shrink-0 text-amber-600" />
-                <span className="min-w-0 truncate">You are counting in <span className="font-semibold">{part.warehouseName}</span></span>
+                <span className="min-w-0 truncate">Counting in <span className="font-semibold">{part.warehouseName}</span></span>
             </p>
             <Counting tenantId={tenantId} inventory={inventory} onChange={(next) => { queryClient.setQueryData(queryKey, next); onChange(); }} />
         </div>
