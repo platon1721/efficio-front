@@ -1,5 +1,5 @@
 import api from './client';
-import type { CountEntry, Inventory, InventorySummary, Option, Warehouse, WarehouseItem, WarehousePlace } from '../types/api';
+import type { CountEntry, Inventory, InventoryListItem, InventorySummary, Option, SharedInventory, Warehouse, WarehouseItem, WarehousePlace } from '../types/api';
 
 const base = (tenantId: string) => `/tenants/${tenantId}/warehouses`;
 
@@ -29,15 +29,20 @@ export const warehousesApi = {
 
     getInventories: async (tenantId: string, id: string): Promise<InventorySummary[]> =>
         (await api.get<InventorySummary[]>(`${base(tenantId)}/${id}/inventories`)).data,
-
-    startInventory: async (tenantId: string, id: string, participantIds: string[], comment?: string): Promise<Inventory> =>
-        (await api.post<Inventory>(`${base(tenantId)}/${id}/inventories`, { participantIds, comment })).data,
 };
 
 const inventory = (tenantId: string, id: string) => `/tenants/${tenantId}/inventories/${id}`;
 
 /** Every change answers with the inventory as it is after it. */
 export const inventoriesApi = {
+    /** All inventories the user runs or helps with. */
+    getAll: async (tenantId: string): Promise<InventoryListItem[]> =>
+        (await api.get<InventoryListItem[]>(`/tenants/${tenantId}/inventories`)).data,
+
+    /** Several warehouses make a shared inventory. */
+    start: async (tenantId: string, request: { warehouseIds: string[]; name?: string; participantIds: string[]; comment?: string }): Promise<{ id: string; isShared: boolean }> =>
+        (await api.post<{ id: string; isShared: boolean }>(`/tenants/${tenantId}/inventories`, request)).data,
+
     get: async (tenantId: string, id: string): Promise<Inventory> => (await api.get<Inventory>(inventory(tenantId, id))).data,
 
     count: async (tenantId: string, id: string, productId: string, entries: CountEntry[]): Promise<Inventory> =>
@@ -58,4 +63,23 @@ export const inventoriesApi = {
 
     getExcel: async (tenantId: string, id: string): Promise<Blob> =>
         (await api.get<Blob>(`${inventory(tenantId, id)}/excel`, { responseType: 'blob' })).data,
+};
+
+/** Several warehouses counted together. Counting itself goes to the inventory of each warehouse. */
+export const sharedInventoriesApi = {
+    get: async (tenantId: string, id: string): Promise<SharedInventory> =>
+        (await api.get<SharedInventory>(inventory(tenantId, `shared/${id}`))).data,
+
+    setParticipants: async (tenantId: string, id: string, participantIds: string[]): Promise<SharedInventory> =>
+        (await api.put<SharedInventory>(`${inventory(tenantId, `shared/${id}`)}/participants`, { participantIds })).data,
+
+    complete: async (tenantId: string, id: string): Promise<SharedInventory> =>
+        (await api.post<SharedInventory>(`${inventory(tenantId, `shared/${id}`)}/complete`)).data,
+
+    cancel: async (tenantId: string, id: string): Promise<void> => {
+        await api.delete(inventory(tenantId, `shared/${id}`));
+    },
+
+    getExcel: async (tenantId: string, id: string): Promise<Blob> =>
+        (await api.get<Blob>(`${inventory(tenantId, `shared/${id}`)}/excel`, { responseType: 'blob' })).data,
 };

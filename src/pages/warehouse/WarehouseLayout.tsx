@@ -26,7 +26,7 @@ export function WarehouseLayout() {
     if (!opensWarehouses && !readsProducts) return <NoAccess />;
 
     const tabs = [
-        ...(opensWarehouses ? [{ key: '/warehouse', label: 'Warehouses' }] : []),
+        ...(opensWarehouses ? [{ key: '/warehouse', label: 'Warehouses' }, { key: '/warehouse/inventories', label: 'Inventories' }] : []),
         ...(readsProducts ? [{ key: '/warehouse/products', label: 'Products' }, { key: '/warehouse/recipes', label: 'Recipes' }] : []),
         ...(managesProducts ? [{ key: '/warehouse/setup', label: 'Types and units' }] : []),
     ];

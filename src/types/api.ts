@@ -93,6 +93,9 @@ export interface Warehouse {
     /** The department, or the bigger warehouse, it belongs to. */
     parentId?: string;
     parentName?: string;
+    /** How many products it keeps. */
+    productCount: number;
+    hasOpenInventory: boolean;
     canWriteOff: boolean;
     canManage: boolean;
 }
@@ -128,6 +131,9 @@ export interface WarehouseItem {
 export interface InventorySummary {
     id: string;
     number: string;
+    name?: string | null;
+    /** The shared inventory it is a part of, which completes it. */
+    shared?: { id: string; name?: string | null; canOpen: boolean } | null;
     warehouseId: string;
     warehouseName: string;
     isCompleted: boolean;
@@ -160,6 +166,58 @@ export interface Inventory extends InventorySummary {
     items: WarehouseItem[];
     entries: InventoryEntry[];
     totals: { productId: string; name: string; quantity: number; unitSymbol: string }[];
+}
+
+/** An inventory in the company's list: of one warehouse, or shared by several. */
+export interface InventoryListItem {
+    id: string;
+    number: string;
+    name?: string | null;
+    comment?: string | null;
+    isShared: boolean;
+    isCompleted: boolean;
+    startedAt: string;
+    completedAt?: string | null;
+    warehouses: Option[];
+}
+
+/** One warehouse of a shared inventory. */
+export interface SharedInventoryPart {
+    /** The inventory of this warehouse; what is counted goes there. */
+    inventoryId: string;
+    number: string;
+    warehouseId: string;
+    warehouseName: string;
+    departmentName?: string | null;
+    /** Both only while it is open. */
+    productCount: number;
+    countedProducts: number;
+    hasEntries: boolean;
+}
+
+export interface SharedInventoryProduct {
+    productId: string;
+    name: string;
+    typeName?: string | null;
+    unitSymbol: string;
+    total: number;
+    /** A warehouse that doesn't keep the product is left out; without a quantity it isn't counted yet. */
+    quantities: { inventoryId: string; quantity?: number | null }[];
+}
+
+export interface SharedInventory {
+    id: string;
+    number: string;
+    name: string;
+    comment?: string | null;
+    isCompleted: boolean;
+    startedAt: string;
+    completedAt?: string | null;
+    completedBy?: string | null;
+    participants: Option[];
+    canManage: boolean;
+    parts: SharedInventoryPart[];
+    products: SharedInventoryProduct[];
 }
 
 /** So many of a unit, or of a package of the product. */

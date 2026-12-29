@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ImagePlus, Package, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getApiError } from '../../api/client';
 import { productsApi } from '../../api/products';
 import { PackageEditor } from '../../components/products/PackageEditor';
 import { packagesComplete, type PackageLine } from '../../components/products/packages';
 import { RecipeEditor, type RecipeLine } from '../../components/products/RecipeEditor';
-import { useObjectUrl, useProductImage } from '../../components/products/useProductImage';
+import { PictureField } from '../../components/products/PictureField';
 import { byId, typeTree } from '../../components/products/productRules';
 import { FormDialog, formInput, formLabel } from '../../components/ui';
 import type { Product, ProductType, SaveProductRequest, Unit } from '../../types/api';
 import { formatAmount, parseAmount } from '../../utils/numbers';
-import { shrinkImage } from '../../utils/shrinkImage';
 
 interface Fields {
     name: string;
@@ -213,48 +212,5 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
                 </label>
             )}
         </FormDialog>
-    );
-}
-
-function PictureField({ tenantId, product, picture, onChange, readOnly }: {
-    tenantId: string;
-    product?: Product;
-    picture: Blob | null | undefined;
-    onChange: (picture: Blob | null | undefined) => void;
-    readOnly: boolean;
-}) {
-    const current = useProductImage(tenantId, product);
-    const chosen = useObjectUrl(picture);
-    const shown = picture === undefined ? current : chosen;
-
-    const pick = async (file: File | undefined) => {
-        if (!file) return;
-        try {
-            onChange(await shrinkImage(file));
-        } catch {
-            toast.error("This picture can't be opened. Use a JPEG, PNG or WebP.");
-        }
-    };
-
-    return (
-        <div className="w-32 shrink-0">
-            <label className={`flex h-32 w-32 items-center justify-center overflow-hidden rounded-xl border border-dashed border-gray-300 bg-gray-50 text-gray-400 focus-within:ring-2 focus-within:ring-brand-300 ${readOnly ? '' : 'cursor-pointer hover:border-brand-400 hover:text-brand-600'}`}>
-                {shown ? <img src={shown} alt="Product" className="h-full w-full object-cover" /> : readOnly ? <Package className="h-7 w-7" /> : (
-                    <span className="flex flex-col items-center gap-1 text-xs"><ImagePlus className="h-6 w-6" /> Add picture</span>
-                )}
-                <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    aria-label="Product picture"
-                    className="sr-only"
-                    onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }}
-                />
-            </label>
-            {shown && !readOnly && (
-                <button type="button" onClick={() => onChange(product?.imageVersion ? null : undefined)} className="mt-1.5 w-full text-xs font-medium text-gray-500 hover:text-red-600">
-                    Remove picture
-                </button>
-            )}
-        </div>
     );
 }

@@ -60,7 +60,7 @@ export function CountDialog({ tenantId, inventory, item, onChange, onClose }: {
 
     return (
         <FormDialog
-            title={item.name}
+            title={inventory.shared ? `${item.name} · ${inventory.warehouseName}` : item.name}
             dirty={typed.length > 0}
             canSave={typed.length > 0 && wrong.length === 0}
             saving={saving}

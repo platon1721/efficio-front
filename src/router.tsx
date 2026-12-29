@@ -29,6 +29,8 @@ import { ProductsPage } from './pages/warehouse/ProductsPage';
 import { ProductSetupPage } from './pages/warehouse/ProductSetupPage';
 import { WarehouseDetailPage } from './pages/warehouse/WarehouseDetailPage';
 import { InventoryPage } from './pages/warehouse/InventoryPage';
+import { InventoriesPage } from './pages/warehouse/InventoriesPage';
+import { SharedInventoryPage } from './pages/warehouse/SharedInventoryPage';
 
 export const router = createBrowserRouter([
     // Public routes
@@ -89,10 +91,12 @@ export const router = createBrowserRouter([
                             { path: 'products', element: <ProductsPage key="products" kind="products" /> },
                             { path: 'recipes', element: <ProductsPage key="recipes" kind="recipes" /> },
                             { path: 'setup', element: <ProductSetupPage /> },
+                            { path: 'inventories', element: <InventoriesPage /> },
                             { path: ':warehouseId', element: <WarehouseDetailPage /> },
                         ],
                     },
                     // Outside the warehouse pages: those asked to help may have no right to them.
+                    { path: '/inventories/:tenantId/shared/:inventoryId', element: <SharedInventoryPage /> },
                     { path: '/inventories/:tenantId/:inventoryId', element: <InventoryPage /> },
                 ],
             },

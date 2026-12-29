@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, ClipboardList, Lock, Plus } from 'lucide-react';
-import { toast } from 'sonner';
-import { getApiError } from '../../api/client';
 import { warehousesApi } from '../../api/warehouses';
-import { PeoplePicker } from '../../components/tasks/PeoplePicker';
-import { EmptyState, FormDialog, PrimaryButton, formInput, formLabel } from '../../components/ui';
+import { StartInventoryDialog } from '../../components/inventory/StartInventoryDialog';
+import { EmptyState, PrimaryButton } from '../../components/ui';
 import type { Warehouse } from '../../types/api';
 import { formatDateTime } from '../../utils/dateTime';
 
@@ -17,6 +15,12 @@ export function WarehouseInventories({ tenantId, warehouse }: { tenantId: string
     const { data: inventories = [], isLoading, isError } = useQuery({
         queryKey: ['inventories', tenantId, warehouse.id],
         queryFn: () => warehousesApi.getInventories(tenantId, warehouse.id),
+    });
+
+    // To count others together with it.
+    const { data: warehouses = [warehouse] } = useQuery({
+        queryKey: ['warehouses', tenantId],
+        queryFn: () => warehousesApi.getAll(tenantId),
     });
 
     if (isLoading) return <p className="text-sm text-gray-500">Loading…</p>;
@@ -40,7 +44,7 @@ export function WarehouseInventories({ tenantId, warehouse }: { tenantId: string
                                     {i.isCompleted ? <Lock className="h-4 w-4" /> : <ClipboardList className="h-5 w-5" />}
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate font-medium text-gray-900">{i.number}{i.comment && ` · ${i.comment}`}</span>
+                                    <span className="block truncate font-medium text-gray-900">{i.number}{(i.shared?.name ?? i.name) && ` · ${i.shared?.name ?? i.name}`}{i.comment && ` · ${i.comment}`}</span>
                                     <span className="block truncate text-sm text-gray-500">
                                         {i.isCompleted ? `Completed ${formatDateTime(i.completedAt)}` : `Open since ${formatDateTime(i.startedAt)}`} · {i.countedProducts} counted
                                     </span>
@@ -52,53 +56,7 @@ export function WarehouseInventories({ tenantId, warehouse }: { tenantId: string
                 </ul>
             )}
 
-            {starting && <StartDialog tenantId={tenantId} warehouse={warehouse} onClose={() => setStarting(false)} />}
+            {starting && <StartInventoryDialog tenantId={tenantId} warehouses={warehouses} suggested={[warehouse.id]} onClose={() => setStarting(false)} />}
         </div>
-    );
-}
-
-function StartDialog({ tenantId, warehouse, onClose }: { tenantId: string; warehouse: Warehouse; onClose: () => void }) {
-    const navigate = useNavigate();
-    const queryClient = useQueryClient();
-    const [people, setPeople] = useState<string[]>([]);
-    const [comment, setComment] = useState('');
-    const [saving, setSaving] = useState(false);
-    const { data: options = [] } = useQuery({
-        queryKey: ['warehouse-people', tenantId, warehouse.id],
-        queryFn: () => warehousesApi.getPeople(tenantId, warehouse.id),
-    });
-
-    const start = async () => {
-        setSaving(true);
-        try {
-            const inventory = await warehousesApi.startInventory(tenantId, warehouse.id, people, comment.trim() || undefined);
-            await queryClient.invalidateQueries({ queryKey: ['inventories', tenantId, warehouse.id] });
-            navigate(`/inventories/${tenantId}/${inventory.id}`);
-        } catch (error) {
-            toast.error(getApiError(error).detail ?? 'Failed to start');
-            setSaving(false);
-        }
-    };
-
-    return (
-        <FormDialog
-            title={`Inventory of ${warehouse.name}`}
-            dirty={people.length > 0 || !!comment}
-            canSave
-            saving={saving}
-            saveLabel="Start"
-            onSave={() => void start()}
-            onClose={onClose}
-        >
-            <div>
-                <span className={formLabel}>Who helps <span className="font-normal text-gray-400">(optional)</span></span>
-                <p className="mb-2 text-xs text-gray-500">They get a message and can count in this inventory only.</p>
-                <PeoplePicker options={options} value={people} onChange={setPeople} />
-            </div>
-            <label className={formLabel}>
-                Comment <span className="font-normal text-gray-400">(optional)</span>
-                <input maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="e.g. End of December" className={formInput} />
-            </label>
-        </FormDialog>
     );
 }
