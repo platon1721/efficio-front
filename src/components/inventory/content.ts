@@ -1,4 +1,4 @@
-import type { Inventory, WarehouseItem } from '../../types/api';
+import type { Inventory, SharedInventoryProduct, WarehouseItem } from '../../types/api';
 import { roundAmount } from '../../utils/numbers';
 
 /** Bottles as what is in them: 5.29 bottles of 70 cl are 370 cl. Empty when a piece has no size. */
@@ -18,3 +18,22 @@ export const notCountedWarning = (left: number) => (left > 0 ? `${left} ${left =
 
 /** Without what a file name can't have. */
 export const excelName = (...parts: (string | null | undefined)[]) => `${parts.filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g, ' ')}.xlsx`;
+
+/** An amount to read at a glance: whole pieces as pieces, a part of one as what is in it ("175 cl", and "2.5 pcs" beside it). */
+export function describeAmount(item: WarehouseItem, quantity: number): { main: string; also?: string } {
+    const own = `${roundAmount(quantity)} ${item.unitSymbol}`;
+    const content = quantity % 1 !== 0 ? contentOf(item, quantity) : '';
+    return content ? { main: content, also: own } : { main: own };
+}
+
+/** Counted by itself in every warehouse that keeps it. */
+export const isCountedEverywhere = (product: SharedInventoryProduct) => product.quantities.every((x) => x.counted);
+
+/** UPC-A is EAN-13 without its leading zero; the API keeps the longer one. */
+const sameCode = (code: string) => (/^\d{12}$/.test(code) ? `0${code}` : code).toLowerCase();
+
+export const hasBarcode = (item: WarehouseItem, code: string) =>
+    [item.barcode, ...item.packages.map((p) => p.barcode)].some((own) => !!own && sameCode(own) === sameCode(code));
+
+export const packageOf = (item: WarehouseItem, code?: string) =>
+    code ? item.packages.find((p) => !!p.barcode && sameCode(p.barcode) === sameCode(code)) : undefined;

@@ -6,23 +6,25 @@ export const typeSeparator = ' › ';
 /** Products without a type go together under this name. */
 export const noType = 'No type';
 
-export interface TypeGroup {
+interface Typed { item: WarehouseItem }
+
+export interface TypeGroup<T extends Typed> {
     name: string;
     /** From the top: what to open to see what is in it. */
     path: string;
     /** Everything in it, its smaller types too. */
-    items: WarehouseItem[];
+    items: T[];
 }
 
-const typeOf = (item: WarehouseItem) => item.typeName || noType;
+const typeOf = ({ item }: Typed) => item.typeName || noType;
 
-export const isInType = (item: WarehouseItem, path: string) =>
+const isInType = (item: Typed, path: string) =>
     !path || typeOf(item) === path || typeOf(item).startsWith(path + typeSeparator);
 
 /** The types right under the path, and the products that are in the path itself and in none of them. */
-export function openType(items: WarehouseItem[], path: string): { groups: TypeGroup[]; items: WarehouseItem[] } {
-    const groups = new Map<string, TypeGroup>();
-    const here: WarehouseItem[] = [];
+export function openType<T extends Typed>(items: T[], path: string): { groups: TypeGroup<T>[]; items: T[] } {
+    const groups = new Map<string, TypeGroup<T>>();
+    const here: T[] = [];
     for (const item of items.filter((i) => isInType(i, path))) {
         const rest = path ? typeOf(item).slice(path.length + typeSeparator.length) : typeOf(item);
         if (!rest) { here.push(item); continue; }

@@ -6,8 +6,9 @@ import { toast } from 'sonner';
 import { getApiError } from '../../api/client';
 import { inventoriesApi, sharedInventoriesApi } from '../../api/warehouses';
 import { Counting } from '../../components/inventory/Counting';
+import { SharedCounting } from '../../components/inventory/SharedCounting';
 import { PeopleDialog } from '../../components/inventory/PeopleDialog';
-import { excelName, notCountedWarning } from '../../components/inventory/content';
+import { excelName, isCountedEverywhere, notCountedWarning } from '../../components/inventory/content';
 import { EmptyState, IconButton, SearchInput } from '../../components/ui';
 import type { SharedInventory, SharedInventoryPart, SharedInventoryProduct } from '../../types/api';
 import { formatDateTime } from '../../utils/dateTime';
@@ -53,8 +54,8 @@ export function SharedInventoryPage() {
         }
     };
 
-    const total = shared.parts.reduce((sum, p) => sum + p.productCount, 0);
-    const counted = shared.parts.reduce((sum, p) => sum + p.countedProducts, 0);
+    const total = shared.products.length;
+    const counted = shared.products.filter(isCountedEverywhere).length;
 
     const complete = () => {
         if (!confirm(`${notCountedWarning(total - counted)}Complete the inventory in all ${shared.parts.length} warehouses? The amounts can't be changed afterwards.`)) return;
@@ -100,21 +101,24 @@ export function SharedInventoryPage() {
                 )}
             </div>
 
-            <div role="group" aria-label="Warehouse" className="flex flex-wrap gap-2">
-                <PartButton on={!chosen} label="All warehouses" detail={shared.isCompleted ? undefined : `${counted} of ${total} counted`} onClick={() => choose()} />
+            <div role="group" aria-label="Warehouse" className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+                <PartButton on={!chosen} label="All warehouses" detail={shared.isCompleted ? undefined : `${counted} of ${total}`} onClick={() => choose()} />
                 {shared.parts.map((p) => (
                     <PartButton
                         key={p.inventoryId}
                         on={chosen === p}
                         label={p.warehouseName}
-                        detail={[p.departmentName, !shared.isCompleted && `${p.countedProducts} of ${p.productCount}`].filter(Boolean).join(' · ')}
+                        place={p.departmentName}
+                        detail={shared.isCompleted ? undefined : `${p.countedProducts} of ${p.productCount}`}
                         onClick={() => choose(p.inventoryId)}
                     />
                 ))}
             </div>
 
-            {chosen && !shared.isCompleted
-                ? <CountPart key={chosen.inventoryId} tenantId={tenantId} part={chosen} onChange={() => void queryClient.invalidateQueries({ queryKey })} />
+            {!shared.isCompleted
+                ? chosen
+                    ? <CountPart key={chosen.inventoryId} tenantId={tenantId} part={chosen} onChange={() => void queryClient.invalidateQueries({ queryKey })} />
+                    : <SharedCounting tenantId={tenantId} shared={shared} onChange={() => void queryClient.invalidateQueries({ queryKey })} />
                 : <Overview shared={shared} parts={chosen ? [chosen] : shared.parts} choose={choose} />}
 
             {shared.canManage && shared.isCompleted && <ExcelButtons tenantId={tenantId} shared={shared} busy={busy} act={act} />}
@@ -140,16 +144,18 @@ export function SharedInventoryPage() {
     );
 }
 
-function PartButton({ on, label, detail, onClick }: { on: boolean; label: string; detail?: string; onClick: () => void }) {
+function PartButton({ on, label, place, detail, onClick }: { on: boolean; label: string; place?: string | null; detail?: string; onClick: () => void }) {
     return (
         <button
             type="button"
             aria-pressed={on}
             onClick={onClick}
-            className={`min-w-0 max-w-full rounded-xl border px-3.5 py-2 text-left ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-900 hover:bg-gray-50'}`}
+            className={`min-w-0 max-w-full rounded-xl border px-3 py-2 text-left align-top sm:px-3.5 ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-900 hover:bg-gray-50'}`}
         >
-            <span className="block truncate text-sm font-semibold">{label}</span>
-            {detail && <span className={`block truncate text-xs ${on ? 'text-white/80' : 'text-gray-500'}`}>{detail}</span>}
+            <span className="line-clamp-2 break-words text-sm font-semibold">{label}</span>
+            {(place || detail) && <span className={`block truncate text-xs ${on ? 'text-white/80' : 'text-gray-500'}`}>
+                {place && <span className={detail ? 'max-sm:hidden' : ''}>{place}{detail && ' · '}</span>}{detail}
+            </span>}
         </button>
     );
 }

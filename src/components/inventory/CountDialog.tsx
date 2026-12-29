@@ -1,20 +1,24 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Trash2, Warehouse as WarehouseIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { getApiError } from '../../api/client';
 import { inventoriesApi } from '../../api/warehouses';
 import type { CountEntry, Inventory, WarehouseItem } from '../../types/api';
 import { formatDateTime } from '../../utils/dateTime';
 import { formatAmount, parseAmount, roundAmount } from '../../utils/numbers';
-import { FormDialog, formInput } from '../ui';
-import { contentOf } from './content';
+import { ProductImage } from '../products/ProductImage';
+import { FormDialog, formInput, formLabel } from '../ui';
+import { CountMark } from './CountList';
+import { contentOf, describeAmount, packageOf } from './content';
 
 /** One place to type an amount: packages, the product's own unit, and a measured rest such as an open bottle. */
 interface Field {
     key: string;
     label: string;
-    hint?: string;
     entry: Omit<CountEntry, 'quantity'>;
+    /** How much of the product's own unit one of these is. Unknown for a mix, which is measured by what is in it. */
+    inOwn?: number;
 }
 
 function fieldsOf(item: WarehouseItem): Field[] {
@@ -22,33 +26,70 @@ function fieldsOf(item: WarehouseItem): Field[] {
     // The rest is measured in what the bottle says (cl); other units would only be more to choose from.
     const measured = others.find((u) => u.symbol === item.contentUnitSymbol) ?? (item.isRecipe ? others.find((u) => u.symbol === 'cl') ?? others[0] : undefined);
     return [
-        ...item.packages.map((p) => ({ key: `p-${p.name}`, label: p.name, hint: `${formatAmount(p.quantity)} ${item.unitSymbol}`, entry: { package: p.name } })),
-        ...(own ? [{ key: 'own', label: own.symbol, entry: { unitId: own.id } }] : []),
-        ...(measured ? [{ key: 'measured', label: measured.symbol, hint: item.isRecipe ? 'mixed already' : 'an open one', entry: { unitId: measured.id } }] : []),
+        ...item.packages.map((p) => ({ key: `p-${p.name}`, label: `${p.name} (${formatAmount(p.quantity)} ${item.unitSymbol})`, entry: { package: p.name }, inOwn: p.quantity })),
+        ...(own ? [{ key: 'own', label: measured && !item.isRecipe ? `Full ${own.symbol}` : own.symbol, entry: { unitId: own.id }, inOwn: 1 }] : []),
+        ...(measured ? [{
+            key: 'measured',
+            label: item.isRecipe ? `${measured.symbol}, mixed already` : `Additional ${measured.symbol}`,
+            entry: { unitId: measured.id },
+            inOwn: !item.isRecipe && item.contentQuantity ? 1 / item.contentQuantity : undefined,
+        }] : []),
     ];
 }
 
-/** Enter how much there is of one product, and see what has been entered. */
-export function CountDialog({ tenantId, inventory, item, onChange, onClose }: {
+/** A warehouse the product can be counted in, with what is counted there so far. */
+export interface CountPlace {
+    /** The inventory of that warehouse. */
+    inventoryId: string;
+    name: string;
+    department?: string | null;
+    counted: boolean;
+    quantity?: number | null;
+}
+
+/** Enter how much there is of one product, and see what has been entered. With several warehouses, first where. */
+export function CountDialog({ tenantId, item, code, places, suggested, onChange, onClose }: {
     tenantId: string;
-    inventory: Inventory;
     item: WarehouseItem;
+    /** The barcode it was found by: a case's code starts in the field for cases. */
+    code?: string;
+    places: CountPlace[];
+    /** Chosen to begin with, if it keeps the product. */
+    suggested?: string;
     onChange: (next: Inventory) => void;
     onClose: () => void;
 }) {
+    const queryClient = useQueryClient();
     const fields = fieldsOf(item);
+    const scanned = packageOf(item, code);
+    const first = scanned ? `p-${scanned.name}` : fields[0]?.key;
+    const [placeId, setPlaceId] = useState(() =>
+        (places.find((p) => p.inventoryId === suggested) ?? places.find((p) => !p.counted) ?? places[0]).inventoryId);
     const [values, setValues] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
+    const place = places.find((p) => p.inventoryId === placeId) ?? places[0];
+
+    // Who entered what; the page of a single warehouse has it already.
+    const { data: inventory } = useQuery({
+        queryKey: ['inventory', tenantId, place.inventoryId],
+        queryFn: () => inventoriesApi.get(tenantId, place.inventoryId),
+        retry: false,
+    });
 
     const typed = fields.filter((f) => (values[f.key] ?? '').trim() !== '');
+    const amountOf = (f: Field) => parseAmount(values[f.key]) ?? 0;
     const wrong = typed.filter((f) => parseAmount(values[f.key]) === null && !/^0+$/.test(values[f.key].trim()));
-    const entries = inventory.entries.filter((e) => e.productId === item.id);
-    const total = inventory.totals.find((t) => t.productId === item.id);
+    const adding = typed.length > 0 && wrong.length === 0 && typed.every((f) => f.inOwn !== undefined)
+        ? describeAmount(item, Number(typed.reduce((sum, f) => sum + amountOf(f) * f.inOwn!, 0).toFixed(6))) : null;
+    const entries = inventory?.entries.filter((e) => e.productId === item.id) ?? [];
+    const enteredItself = inventory ? entries.some((e) => !e.fromRecipe) : place.counted;
 
     const run = async (work: () => Promise<Inventory>, close: boolean) => {
         setSaving(true);
         try {
-            onChange(await work());
+            const next = await work();
+            queryClient.setQueryData(['inventory', tenantId, next.id], next);
+            onChange(next);
             if (close) onClose();
             else setSaving(false);
         } catch (error) {
@@ -56,45 +97,81 @@ export function CountDialog({ tenantId, inventory, item, onChange, onClose }: {
             setSaving(false);
         }
     };
-    const count = (list: CountEntry[]) => void run(() => inventoriesApi.count(tenantId, inventory.id, item.id, list), true);
+    const count = (list: CountEntry[]) => void run(() => inventoriesApi.count(tenantId, place.inventoryId, item.id, list), true);
 
     return (
         <FormDialog
-            title={inventory.shared ? `${item.name} · ${inventory.warehouseName}` : item.name}
+            title="Add count"
             dirty={typed.length > 0}
             canSave={typed.length > 0 && wrong.length === 0}
             saving={saving}
-            saveLabel="Add"
-            onSave={() => count(typed.map((f) => ({ ...f.entry, quantity: parseAmount(values[f.key]) ?? 0 })))}
+            saveLabel="Add count"
+            onSave={() => count(typed.map((f) => ({ ...f.entry, quantity: amountOf(f) })))}
             onClose={onClose}
-            footer={!item.isRecipe && !entries.some((e) => !e.fromRecipe) && typed.length === 0 && (
+            footer={!item.isRecipe && !enteredItself && typed.length === 0 && (
                 <button type="button" disabled={saving} onClick={() => count([{ unitId: item.units[0].id, quantity: 0 }])} className="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
                     None left
                 </button>
             )}
         >
-            {item.isRecipe && <p className="text-sm text-gray-500">Counted as what is in it: {item.parts}.</p>}
-            <div className="space-y-3">
-                {fields.map((f, index) => (
-                    <label key={f.key} className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
+                {item.imageVersion && <ProductImage tenantId={tenantId} product={item} className="h-20 w-20" />}
+                <div className="min-w-0">
+                    <p className="break-words text-lg font-semibold text-gray-900">{item.name}</p>
+                    <p className="text-sm text-gray-500">
+                        {[item.typeName, item.contentQuantity && `${formatAmount(item.contentQuantity)} ${item.contentUnitSymbol} / ${item.unitSymbol}`].filter(Boolean).join(' · ')}
+                    </p>
+                    {item.isRecipe && <p className="text-sm text-gray-500">Counted as what is in it: {item.parts}.</p>}
+                </div>
+            </div>
+
+            {places.length > 1 && (
+                <fieldset className="space-y-2">
+                    <legend className="mb-2 text-sm font-semibold text-gray-900">Select warehouse</legend>
+                    {places.map((p) => {
+                        const on = p === place;
+                        return (
+                            <label key={p.inventoryId} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border-2 px-3 py-2.5 has-focus-visible:ring-4 has-focus-visible:ring-brand-100 ${on ? 'border-brand-600 bg-brand-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                                <input type="radio" name="place" checked={on} onChange={() => setPlaceId(p.inventoryId)} className="sr-only" />
+                                <CountMark state={p.counted ? 'done' : 'none'} />
+                                <WarehouseIcon className="h-5 w-5 shrink-0 text-amber-600" />
+                                <span className="min-w-0 flex-1">
+                                    <span className="block break-words text-sm font-semibold text-gray-900">{p.name}</span>
+                                    {p.department && <span className="block break-words text-xs text-gray-500">{p.department}</span>}
+                                </span>
+                                <span className="shrink-0 text-sm text-gray-600">{p.quantity != null ? describeAmount(item, p.quantity).main : p.counted ? 'Counted' : 'Not counted'}</span>
+                            </label>
+                        );
+                    })}
+                </fieldset>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+                {fields.map((f) => (
+                    <label key={f.key} className={formLabel}>
+                        {f.label}
                         <input
                             inputMode="decimal"
-                            autoFocus={index === 0}
+                            autoFocus={f.key === first}
                             placeholder="0"
                             value={values[f.key] ?? ''}
                             onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                            aria-label={f.label}
                             aria-invalid={wrong.includes(f)}
-                            className={`${formInput} mt-0! w-28! text-right text-lg! ${wrong.includes(f) ? 'border-red-400!' : ''}`}
+                            className={`${formInput} text-lg! ${wrong.includes(f) ? 'border-red-400!' : ''}`}
                         />
-                        <span className="text-sm font-medium text-gray-900">{f.label} {f.hint && <span className="font-normal text-gray-500">({f.hint})</span>}</span>
                     </label>
                 ))}
             </div>
+            {typed.length > 0 && (
+                <div role="status" className="rounded-xl bg-brand-50 px-4 py-3">
+                    <p className="text-sm text-gray-600">Adding to {place.name}</p>
+                    {adding && <p className="text-xl font-semibold text-brand-700">{adding.main}{adding.also && <span className="text-sm font-normal text-gray-500"> · {adding.also}</span>}</p>}
+                </div>
+            )}
 
             {entries.length > 0 && (
                 <div className="border-t border-gray-100 pt-4">
-                    {total && <p className="mb-2 text-sm text-gray-600">So far: <span className="font-semibold text-gray-900">{roundAmount(total.quantity)} {total.unitSymbol}</span>{item.contentQuantity ? ` (${contentOf(item, total.quantity)})` : ''}</p>}
+                    <p className="mb-2 text-sm font-medium text-gray-700">Entered{places.length > 1 && ` in ${place.name}`}</p>
                     <ul className="space-y-1.5">
                         {entries.map((e) => (
                             <li key={e.id} className="flex items-center gap-2 text-sm">
@@ -105,7 +182,7 @@ export function CountDialog({ tenantId, inventory, item, onChange, onClose }: {
                                     <span className="text-gray-400"> · {e.enteredBy ?? '—'}, {formatDateTime(e.enteredAt)}</span>
                                 </span>
                                 {e.canRemove && (
-                                    <button type="button" aria-label={`Remove ${formatAmount(e.enteredQuantity)} ${e.enteredUnit}`} disabled={saving} onClick={() => void run(() => inventoriesApi.removeEntry(tenantId, inventory.id, e.id), false)} className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600">
+                                    <button type="button" aria-label={`Remove ${formatAmount(e.enteredQuantity)} ${e.enteredUnit}`} disabled={saving} onClick={() => void run(() => inventoriesApi.removeEntry(tenantId, place.inventoryId, e.id), false)} className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600">
                                         <Trash2 className="h-4 w-4" />
                                     </button>
                                 )}

@@ -200,9 +200,11 @@ export interface SharedInventoryProduct {
     name: string;
     typeName?: string | null;
     unitSymbol: string;
+    /** What is needed to count it, while the inventory is open. */
+    item?: WarehouseItem | null;
     total: number;
-    /** A warehouse that doesn't keep the product is left out; without a quantity it isn't counted yet. */
-    quantities: { inventoryId: string; quantity?: number | null }[];
+    /** A warehouse that doesn't keep the product is left out. "counted": entered by itself, not only as a part of a mix. */
+    quantities: { inventoryId: string; quantity?: number | null; counted: boolean }[];
 }
 
 export interface SharedInventory {
@@ -218,6 +220,8 @@ export interface SharedInventory {
     canManage: boolean;
     parts: SharedInventoryPart[];
     products: SharedInventoryProduct[];
+    /** What can be counted as made. */
+    recipes: SharedInventoryProduct[];
 }
 
 /** So many of a unit, or of a package of the product. */

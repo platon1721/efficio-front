@@ -3,14 +3,14 @@ import { createPortal } from 'react-dom';
 import { Camera, ClipboardPaste, ImagePlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { pictureIn } from '../../utils/picture';
+import { canUseCamera, useCamera } from '../../utils/useCamera';
 import { Overlay } from '../ui';
 import { PictureCropper, type OpenPicture } from './PictureCropper';
 import { cancelButton, PictureWindow, primaryButton } from './PictureWindow';
 import { readPicture } from './readPicture';
 
-/** The browser lets a page read the clipboard and the camera only over HTTPS or on localhost. */
+/** The browser lets a page read the clipboard only over HTTPS or on localhost. */
 const canReadClipboard = () => typeof navigator.clipboard?.read === 'function';
-const canUseCamera = () => typeof navigator.mediaDevices?.getUserMedia === 'function';
 /** A phone has a camera app of its own, which works without HTTPS too. */
 const isPhone = () => window.matchMedia('(pointer: coarse)').matches;
 
@@ -106,22 +106,7 @@ export function PictureDialog({ picture, onDone, onClose }: {
 
 /** The computer's camera. */
 function TakePhoto({ onTaken, onBack, onClose }: { onTaken: (photo: Blob) => void; onBack: () => void; onClose: () => void }) {
-    const video = useRef<HTMLVideoElement>(null);
-    const [state, setState] = useState<'starting' | 'ready' | 'failed'>('starting');
-
-    useEffect(() => {
-        let stream: MediaStream | undefined;
-        let left = false;
-        const stop = () => stream?.getTracks().forEach((track) => track.stop());
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } })
-            .then((given) => {
-                stream = given;
-                if (left) stop(); // closed before the permission came
-                else if (video.current) video.current.srcObject = given;
-            })
-            .catch(() => { if (!left) setState('failed'); });
-        return () => { left = true; stop(); };
-    }, []);
+    const { video, state, onReady } = useCamera();
 
     const take = () => {
         const from = video.current;
@@ -147,7 +132,7 @@ function TakePhoto({ onTaken, onBack, onClose }: { onTaken: (photo: Blob) => voi
         >
             {state === 'failed'
                 ? <p role="alert" className="py-10 text-center text-sm text-gray-600">The camera can't be used. Allow it in the browser, or choose a file instead.</p>
-                : <video ref={video} autoPlay playsInline muted onLoadedData={() => setState('ready')} className="aspect-video w-full rounded-xl bg-gray-900 object-contain" />}
+                : <video ref={video} autoPlay playsInline muted onLoadedData={onReady} className="aspect-video w-full rounded-xl bg-gray-900 object-contain" />}
         </PictureWindow>
     );
 }
