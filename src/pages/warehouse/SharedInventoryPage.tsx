@@ -8,7 +8,7 @@ import { inventoriesApi, sharedInventoriesApi } from '../../api/warehouses';
 import { Counting } from '../../components/inventory/Counting';
 import { SharedCounting } from '../../components/inventory/SharedCounting';
 import { PeopleDialog } from '../../components/inventory/PeopleDialog';
-import { describeAmount, excelName, hasMixedSizes, isCountedEverywhere, notCountedWarning } from '../../components/inventory/content';
+import { contentOf, excelName, hasMixedSizes, isCountedEverywhere, notCountedWarning } from '../../components/inventory/content';
 import { EmptyState, IconButton, SearchInput } from '../../components/ui';
 import type { SharedInventory, SharedInventoryPart, SharedInventoryProduct } from '../../types/api';
 import { formatDateTime } from '../../utils/dateTime';
@@ -193,19 +193,16 @@ function Overview({ shared, parts, choose }: { shared: SharedInventory; parts: S
     const products = shared.products.filter((p) => p.name.toLowerCase().includes(q) && p.quantities.some((x) => ids.has(x.inventoryId)));
     const several = parts.length > 1;
 
-    // The unit is said once, at the total; only an amount that isn't a number of pieces needs it here.
-    const amountOf = (product: SharedInventoryProduct, quantity: number) =>
-        hasMixedSizes(product.item) ? describeAmount(product.item, quantity).main : roundAmount(quantity);
+    const NotCounted = <span className="text-xs text-gray-400">not counted</span>;
     const amountIn = (product: SharedInventoryProduct, part: SharedInventoryPart) => {
         const found = product.quantities.find((x) => x.inventoryId === part.inventoryId);
         if (!found) return '—'; // doesn't keep it
-        return found.quantity == null ? null : amountOf(product, found.quantity);
+        return found.quantity == null ? NotCounted : <Amount product={product} quantity={found.quantity} />;
     };
-    const NotCounted = <span className="text-xs text-gray-400">not counted</span>;
     const totalOf = (p: SharedInventoryProduct) => {
         if (p.quantities.every((x) => x.quantity == null)) return NotCounted;
         const total = several ? p.total : p.quantities.find((x) => ids.has(x.inventoryId))?.quantity ?? 0;
-        return <>{amountOf(p, total)} {!hasMixedSizes(p.item) && <span className="font-normal text-gray-500">{p.unitSymbol}</span>}</>;
+        return <Amount product={p} quantity={total} />;
     };
 
     return (
@@ -218,13 +215,18 @@ function Overview({ shared, parts, choose }: { shared: SharedInventory; parts: S
                             <li key={p.productId} className="px-4 py-3">
                                 <div className="flex items-baseline justify-between gap-4">
                                     <span className="min-w-0 break-words font-medium text-gray-900">{p.name}</span>
-                                    <span className="shrink-0 font-semibold tabular-nums text-gray-900">{totalOf(p)}</span>
+                                    <span className="shrink-0 text-right font-semibold tabular-nums text-gray-900">{totalOf(p)}</span>
                                 </div>
                                 {several && p.detail && <p className="mt-0.5 text-xs text-gray-500">{p.detail}</p>}
                                 {several && (
-                                    <p className="mt-0.5 text-xs text-gray-500">
-                                        {parts.filter((part) => amountIn(p, part) !== '—').map((part) => `${part.warehouseName}: ${amountIn(p, part) ?? 'not counted'}`).join(' · ')}
-                                    </p>
+                                    <ul className="mt-1.5 space-y-1 text-xs text-gray-500">
+                                        {parts.filter((part) => p.quantities.some((x) => x.inventoryId === part.inventoryId)).map((part) => (
+                                            <li key={part.inventoryId} className="flex items-baseline justify-between gap-4">
+                                                <span className="min-w-0 break-words">{part.warehouseName}</span>
+                                                <span className="shrink-0 text-right tabular-nums text-gray-700">{amountIn(p, part)}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
                                 )}
                             </li>
                         ))}
@@ -252,7 +254,7 @@ function Overview({ shared, parts, choose }: { shared: SharedInventory; parts: S
                                                 {p.typeName && <span className="block text-xs text-gray-500">{p.typeName}</span>}
                                                 {p.detail && <span className="block text-xs text-gray-500">{p.detail}</span>}
                                             </td>
-                                            {parts.map((part) => <td key={part.inventoryId} className="px-4 py-3 text-right tabular-nums text-gray-700">{amountIn(p, part) ?? NotCounted}</td>)}
+                                            {parts.map((part) => <td key={part.inventoryId} className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-700">{amountIn(p, part)}</td>)}
                                             <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-gray-900">{totalOf(p)}</td>
                                         </tr>
                                     ))}
@@ -263,6 +265,18 @@ function Overview({ shared, parts, choose }: { shared: SharedInventory; parts: S
                 </>
             )}
         </div>
+    );
+}
+
+/** As in the Excel file: what is in the pieces, and under it how many there are. Bottles of different sizes don't add up to a number. */
+function Amount({ product, quantity }: { product: SharedInventoryProduct; quantity: number }) {
+    const pieces = `${roundAmount(quantity)} ${product.unitSymbol}`;
+    const content = contentOf(product.item, quantity);
+    return (
+        <>
+            <span className="block">{content || pieces}</span>
+            {content && !hasMixedSizes(product.item) && <span className="block text-xs font-normal text-gray-500">{pieces}</span>}
+        </>
     );
 }
 

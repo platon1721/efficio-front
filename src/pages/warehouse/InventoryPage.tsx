@@ -145,7 +145,10 @@ function Result({ tenantId, inventory, busy, act }: {
                             <span className="block break-words font-medium text-gray-900">{t.name}</span>
                             {t.detail && <span className="block text-xs text-gray-500">{t.detail}</span>}
                         </span>
-                        <span className="shrink-0 font-semibold tabular-nums text-gray-900">{t.content ?? <>{roundAmount(t.quantity)} <span className="font-normal text-gray-500">{t.unitSymbol}</span></>}</span>
+                        <span className="shrink-0 text-right tabular-nums">
+                            <span className="block font-semibold text-gray-900">{t.content ?? `${roundAmount(t.quantity)} ${t.unitSymbol}`}</span>
+                            {t.content && !t.mixedSizes && <span className="block text-xs text-gray-500">{roundAmount(t.quantity)} {t.unitSymbol}</span>}
+                        </span>
                     </li>
                 ))}
             </ul>

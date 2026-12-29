@@ -170,8 +170,10 @@ export interface Inventory extends InventorySummary {
         name: string;
         quantity: number;
         unitSymbol: string;
-        /** Instead of the number of pieces when their sizes differ: "445 cl". */
+        /** By what is in it, when a piece has a size: "445 cl". */
         content?: string | null;
+        /** The number of pieces says little then. */
+        mixedSizes: boolean;
         /** How it was entered, for a product with variants. */
         detail?: string | null;
     }[];
