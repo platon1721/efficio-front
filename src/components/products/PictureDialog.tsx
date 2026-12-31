@@ -35,15 +35,18 @@ export function PictureDialog({ picture, onDone, onClose }: {
 
     const onPaste = useRef<(e: ClipboardEvent) => void>(() => {});
     onPaste.current = (e) => {
+        e.stopPropagation();
         const file = pictureIn(e.clipboardData);
         if (!file) return;
         e.preventDefault();
         void open(file);
     };
     useEffect(() => {
+        // Before anything under this window hears it: a picture pasted for a variant
+        // must not go to the product's own field as well.
         const listen = (e: ClipboardEvent) => onPaste.current(e);
-        document.addEventListener('paste', listen);
-        return () => document.removeEventListener('paste', listen);
+        document.addEventListener('paste', listen, true);
+        return () => document.removeEventListener('paste', listen, true);
     }, []);
 
     const pasteByButton = async () => {

@@ -34,12 +34,18 @@ const saveView = (view: View) => {
 const countLabel = (n: number) => `${n} product${n === 1 ? '' : 's'}`;
 const doneIn = (rows: CountRow[]) => rows.filter((r) => r.state === 'done').length;
 
+/** More than this is a search to narrow down, not a list to read. */
+const maxOthers = 20;
+
 /** What there is to count: found by name, barcode or type. */
-export function CountList({ tenantId, products, recipes, onOpen }: {
+export function CountList({ tenantId, products, recipes, others = [], othersTitle, onOpen }: {
     tenantId: string;
     products: CountRow[];
     /** Made of others: counted as what is in them. */
     recipes: CountRow[];
+    /** The company's other products. Only a search or a barcode finds them; counting one adds it. */
+    others?: WarehouseItem[];
+    othersTitle?: string;
     /** With the code when it was scanned. */
     onOpen: (item: WarehouseItem, code?: string) => void;
 }) {
@@ -75,6 +81,8 @@ export function CountList({ tenantId, products, recipes, onOpen }: {
         : filter === 'recipes' ? recipes
             : filter === 'left' ? products.filter((r) => r.state !== 'done')
                 : filter === 'counted' ? products.filter((r) => r.state === 'done') : products;
+
+    const matching = q ? others.filter((i) => matchesName(i, q) || hasBarcode(i, q)) : [];
 
     const chips: { key: Filter; label: string; count: number }[] = [
         { key: 'all', label: 'All', count: products.length },
@@ -117,7 +125,7 @@ export function CountList({ tenantId, products, recipes, onOpen }: {
 
             {byType && path && <TypePath path={path} goTo={goTo} />}
 
-            {shown.groups.length === 0 && shown.items.length === 0 ? (
+            {shown.groups.length === 0 && shown.items.length === 0 ? matching.length === 0 && (
                 <EmptyState
                     icon={ClipboardList}
                     text={q ? 'Nothing here by this name.'
@@ -143,13 +151,25 @@ export function CountList({ tenantId, products, recipes, onOpen }: {
                 </>
             )}
 
+            {matching.length > 0 && (
+                <section>
+                    <h2 className="mb-2 text-sm font-semibold text-gray-700">{othersTitle}</h2>
+                    <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-dashed border-gray-300 bg-white">
+                        {matching.slice(0, maxOthers).map((item) => (
+                            <li key={item.id}><ProductRow tenantId={tenantId} row={{ item, state: 'none' }} showType adds onOpen={() => open(item)} /></li>
+                        ))}
+                    </ul>
+                    {matching.length > maxOthers && <p className="mt-2 text-xs text-gray-500">And {matching.length - maxOthers} more. Type more of the name.</p>}
+                </section>
+            )}
+
             {scanning && (
                 <ScanDialog
                     onCode={(code) => {
-                        const found = everything.find((r) => hasBarcode(r.item, code));
+                        const found = [...everything.map((r) => r.item), ...others].find((i) => hasBarcode(i, code));
                         if (!found) return false;
                         setScanning(false);
-                        open(found.item, code);
+                        open(found, code);
                         return true;
                     }}
                     onClose={() => setScanning(false)}
@@ -231,7 +251,7 @@ export function CountMark({ state, small = false }: { state: CountRow['state']; 
     );
 }
 
-function ProductRow({ tenantId, row: { item, state, amount, note }, showType, onOpen }: { tenantId: string; row: CountRow; showType: boolean; onOpen: () => void }) {
+function ProductRow({ tenantId, row: { item, state, amount, note }, showType, adds = false, onOpen }: { tenantId: string; row: CountRow; showType: boolean; adds?: boolean; onOpen: () => void }) {
     const detail = item.isRecipe ? item.parts : showType ? item.typeName : null;
     return (
         <button type="button" onClick={onOpen} className="flex min-h-16 w-full items-center gap-3 px-3 py-3 text-left hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none sm:px-4">
@@ -246,11 +266,11 @@ function ProductRow({ tenantId, row: { item, state, amount, note }, showType, on
             </span>
             <span className="shrink-0 text-right">
                 {amount ? <span className="block text-sm font-semibold tabular-nums text-gray-900">{amount}</span>
-                    : !item.isRecipe && <span className="block text-sm text-gray-700">Not counted</span>}
+                    : !item.isRecipe && !adds && <span className="block text-sm text-gray-700">Not counted</span>}
                 {note && <span className="block text-xs tabular-nums text-gray-500">{note}</span>}
             </span>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-200 bg-white px-2.5 py-1.5 text-sm font-medium text-brand-700">
-                <Plus className="h-4 w-4" /> Count
+                <Plus className="h-4 w-4" /> {adds ? 'Add & count' : 'Count'}
             </span>
         </button>
     );

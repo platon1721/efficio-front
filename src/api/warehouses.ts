@@ -45,8 +45,13 @@ export const inventoriesApi = {
 
     get: async (tenantId: string, id: string): Promise<Inventory> => (await api.get<Inventory>(inventory(tenantId, id))).data,
 
-    count: async (tenantId: string, id: string, productId: string, entries: CountEntry[]): Promise<Inventory> =>
-        (await api.post<Inventory>(`${inventory(tenantId, id)}/entries`, { productId, entries })).data,
+    /** Products of the company that the warehouse doesn't keep. */
+    getOtherProducts: async (tenantId: string, id: string): Promise<WarehouseItem[]> =>
+        (await api.get<WarehouseItem[]>(`${inventory(tenantId, id)}/other-products`)).data,
+
+    /** addToWarehouse puts a product the warehouse doesn't keep yet on its list. */
+    count: async (tenantId: string, id: string, productId: string, entries: CountEntry[], addToWarehouse = false): Promise<Inventory> =>
+        (await api.post<Inventory>(`${inventory(tenantId, id)}/entries`, { productId, entries, addToWarehouse })).data,
 
     removeEntry: async (tenantId: string, id: string, entryId: string): Promise<Inventory> =>
         (await api.delete<Inventory>(`${inventory(tenantId, id)}/entries/${entryId}`)).data,

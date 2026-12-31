@@ -12,7 +12,7 @@ import { FormDialog, formInput, formLabel } from '../ui';
 import { CountMark } from './CountList';
 import { contentOf, describeAmount, packageOf } from './content';
 
-/** One place to type an amount: variants, packages, the product's own unit, and a measured rest such as an open bottle. */
+/** One place to type an amount: cl, a bottle or one of its variants, a case. */
 interface Field {
     key: string;
     label: string;
@@ -26,23 +26,26 @@ function fieldsOf(item: WarehouseItem): Field[] {
     const variants = item.packages.filter((p) => p.isVariant);
     // The rest is measured in what the bottle says (cl); other units would only be more to choose from.
     const measured = others.find((u) => u.symbol === item.contentUnitSymbol) ?? (item.isRecipe ? others.find((u) => u.symbol === 'cl') ?? others[0] : undefined);
-    return [
-        ...variants.map((p) => ({
+    const loose: Field[] = measured ? [{
+        key: 'measured',
+        label: measured.symbol,
+        entry: { unitId: measured.id },
+        inOwn: !item.isRecipe && item.contentQuantity ? 1 / item.contentQuantity : undefined,
+    }] : [];
+    // Each full bottle is one of the variants, if there are any.
+    const pieces: Field[] = variants.length > 0
+        ? variants.map((p) => ({
             key: `p-${p.name}`,
             label: `${p.name}${item.contentQuantity ? ` (${formatAmount(p.contentQuantity ?? item.contentQuantity)} ${item.contentUnitSymbol})` : ''}`,
             entry: { package: p.name },
             inOwn: p.quantity,
-        })),
-        ...item.packages.filter((p) => !p.isVariant).map((p) => ({ key: `p-${p.name}`, label: `${p.name} (${formatAmount(p.quantity)} ${item.unitSymbol})`, entry: { package: p.name }, inOwn: p.quantity })),
-        // Each full bottle is one of the variants, if there are any.
-        ...(own && variants.length === 0 ? [{ key: 'own', label: measured && !item.isRecipe ? `Full ${own.symbol}` : own.symbol, entry: { unitId: own.id }, inOwn: 1 }] : []),
-        ...(measured ? [{
-            key: 'measured',
-            label: item.isRecipe ? measured.symbol : `Additional ${measured.symbol}`,
-            entry: { unitId: measured.id },
-            inOwn: !item.isRecipe && item.contentQuantity ? 1 / item.contentQuantity : undefined,
-        }] : []),
-    ];
+        }))
+        : own ? [{ key: 'own', label: measured && !item.isRecipe ? `Full ${own.symbol}` : own.symbol, entry: { unitId: own.id }, inOwn: 1 }] : [];
+    const packages: Field[] = item.packages.filter((p) => !p.isVariant)
+        .map((p) => ({ key: `p-${p.name}`, label: `${p.name} (${formatAmount(p.quantity)} ${item.unitSymbol})`, entry: { package: p.name }, inOwn: p.quantity }));
+
+    // The main unit first: what is in the bottles if they have a size, otherwise the pieces. A mix is made in pieces.
+    return item.isRecipe ? [...pieces, ...loose, ...packages] : [...loose, ...pieces, ...packages];
 }
 
 /** A warehouse the product can be counted in, with what is counted there so far. */
@@ -53,6 +56,8 @@ export interface CountPlace {
     department?: string | null;
     counted: boolean;
     quantity?: number | null;
+    /** The warehouse doesn't keep the product yet; counting it there adds it. */
+    adds?: boolean;
 }
 
 /** Enter how much there is of one product, and see what has been entered. With several warehouses, first where. */
@@ -72,7 +77,7 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
     const scanned = packageOf(item, code);
     const first = scanned ? `p-${scanned.name}` : fields[0]?.key;
     const [placeId, setPlaceId] = useState(() =>
-        (places.find((p) => p.inventoryId === suggested) ?? places.find((p) => !p.counted) ?? places[0]).inventoryId);
+        (places.find((p) => p.inventoryId === suggested && (!p.adds || places.every((x) => x.adds))) ?? places.find((p) => !p.counted && !p.adds) ?? places.find((p) => !p.adds) ?? places[0]).inventoryId);
     const [values, setValues] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
     const place = places.find((p) => p.inventoryId === placeId) ?? places[0];
@@ -105,7 +110,14 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
             setSaving(false);
         }
     };
-    const count = (list: CountEntry[]) => void run(() => inventoriesApi.count(tenantId, place.inventoryId, item.id, list), true);
+    const count = (list: CountEntry[]) => void run(async () => {
+        const next = await inventoriesApi.count(tenantId, place.inventoryId, item.id, list, place.adds);
+        if (place.adds) {
+            toast.success(`${item.name} added to ${place.name}`);
+            for (const key of ['other-products', 'warehouses', 'warehouse-products']) void queryClient.invalidateQueries({ queryKey: [key, tenantId] });
+        }
+        return next;
+    }, true);
 
     return (
         <FormDialog
@@ -116,7 +128,7 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
             saveLabel="Add count"
             onSave={() => count(typed.map((f) => ({ ...f.entry, quantity: amountOf(f) })))}
             onClose={onClose}
-            footer={!item.isRecipe && !enteredItself && typed.length === 0 && (
+            footer={!item.isRecipe && !place.adds && !enteredItself && typed.length === 0 && (
                 <button type="button" disabled={saving} onClick={() => count([{ unitId: item.units[0].id, quantity: 0 }])} className="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
                     None left
                 </button>
@@ -147,11 +159,17 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
                                     <span className="block break-words text-sm font-semibold text-gray-900">{p.name}</span>
                                     {p.department && <span className="block break-words text-xs text-gray-500">{p.department}</span>}
                                 </span>
-                                <span className="shrink-0 text-sm text-gray-600">{p.quantity != null ? describeAmount(item, p.quantity).main : p.counted ? 'Counted' : 'Not counted'}</span>
+                                <span className="shrink-0 text-sm text-gray-600">{p.adds ? 'Not here yet' : p.quantity != null ? describeAmount(item, p.quantity).main : p.counted ? 'Counted' : 'Not counted'}</span>
                             </label>
                         );
                     })}
                 </fieldset>
+            )}
+
+            {place.adds && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+                    {place.name} doesn't keep this product yet. It is added there when you save the count.
+                </p>
             )}
 
             <div className="grid grid-cols-2 gap-3">

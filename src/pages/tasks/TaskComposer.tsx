@@ -57,7 +57,7 @@ export function TaskComposer({
     const [kind, setKind] = useState<Kind>(draft && draft.subTasks.length > 0 ? 'complex' : 'single');
     const [title, setTitle] = useState(draft?.title ?? fromFeedback?.title ?? '');
     const [description, setDescription] = useState(draft?.description ?? fromFeedback?.body ?? '');
-    const [departmentIds, setDepartmentIds] = useState<string[]>(() => {
+    const [chosenDepartments, setDepartmentIds] = useState<string[]>(() => {
         if (draft) return [draft.departmentId];
         if (fromFeedback?.departmentIds.length) return fromFeedback.departmentIds.slice(0, 1);
         return defaultDepartmentId ? [defaultDepartmentId] : [];
@@ -79,6 +79,18 @@ export function TaskComposer({
     const [save, setSave] = useState<SaveState>(draft?.updatedAt ? { kind: 'saved', at: draft.updatedAt } : { kind: 'idle' });
     const [publishing, setPublishing] = useState(false);
 
+    const { data: offered } = useQuery({
+        queryKey: ['directory', tenantId, 'departments'],
+        queryFn: () => directoryApi.departments(tenantId),
+    });
+    // What a new task starts with can be a warehouse (where the user works, or what a
+    // feedback was about), and those get no tasks. An older draft keeps what it has.
+    const departmentIds = chosenDepartments.filter((id) => id === draft?.departmentId || offered?.some((d) => d.id === id));
+    const departmentOptions = [
+        ...(offered ?? []),
+        ...departmentIds.filter((id) => !offered?.some((d) => d.id === id)).map((id) => ({ id, name: draft?.departmentName ?? 'Unknown' })),
+    ];
+
     const complex = kind === 'complex';
     const department = departmentIds.length === 1 ? departmentIds[0] : undefined;
     const multi = departmentIds.length > 1;
@@ -88,10 +100,6 @@ export function TaskComposer({
     const repeating = canRepeat && !!recurrence;
 
     // ── data for pickers ─────────────────────────────────────
-    const { data: departmentOptions = [] } = useQuery({
-        queryKey: ['directory', tenantId, 'departments'],
-        queryFn: () => directoryApi.departments(tenantId),
-    });
     const { data: memberOptions = [] } = useQuery({
         queryKey: ['directory', tenantId, 'people', department],
         queryFn: () => directoryApi.people(tenantId, department!),
@@ -122,7 +130,7 @@ export function TaskComposer({
         recurrence: repeating && !recurrenceProblem(recurrence!) ? cleanRecurrence(recurrence!) : null,
     });
     // What a save depends on (ids left out: receiving them must not trigger another save).
-    const snapshot = JSON.stringify([kind, title, description, departmentIds, startAt, deadline, priority, assigneeIds, reviewerId,
+    const snapshot = JSON.stringify([kind, title, description, chosenDepartments, startAt, deadline, priority, assigneeIds, reviewerId,
         subtasks.map((s) => [s.key, s.title, s.startAt, s.deadline, s.priority, s.assigneeIds, s.reviewerId]), repeating ? recurrence : null]);
     const [initialSnapshot] = useState(snapshot);
 

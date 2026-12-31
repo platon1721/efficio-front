@@ -41,7 +41,6 @@ export function PictureField({ tenantId, product, variant, picture, onChange, re
     const isVariant = !!variant;
     const paste = useRef<(e: ClipboardEvent) => void>(() => {});
     paste.current = (e) => {
-        if (dialog) return; // the window takes it
         const file = pictureIn(e.clipboardData);
         if (!file) return;
         // Copied cells come as text and as a picture of them; in a text field the text is meant.
