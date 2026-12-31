@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Trash2, Warehouse as WarehouseIcon } from 'lucide-react';
+import { Box, GlassWater, Package, Scale, Trash2, Warehouse as WarehouseIcon, Wine, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { getApiError } from '../../api/client';
 import { inventoriesApi } from '../../api/warehouses';
@@ -8,14 +8,19 @@ import type { CountEntry, Inventory, WarehouseItem } from '../../types/api';
 import { formatDateTime } from '../../utils/dateTime';
 import { formatAmount, parseAmount, roundAmount } from '../../utils/numbers';
 import { ProductImage } from '../products/ProductImage';
-import { FormDialog, formInput, formLabel } from '../ui';
+import { FormDialog } from '../ui';
+import { AmountField } from './AmountField';
 import { CountMark } from './CountList';
 import { contentOf, describeAmount, packageOf } from './content';
 
-/** One place to type an amount: cl, a bottle or one of its variants, a case. */
+/** One place to enter an amount: cl, a bottle or one of its variants, a case. */
 interface Field {
     key: string;
-    label: string;
+    title: string;
+    hint?: string;
+    icon: LucideIcon;
+    /** The main unit, added up on a calculator. The others are counted one by one. */
+    unit?: string;
     entry: Omit<CountEntry, 'quantity'>;
     /** How much of the product's own unit one of these is. Unknown for a mix, which is measured by what is in it. */
     inOwn?: number;
@@ -26,27 +31,41 @@ function fieldsOf(item: WarehouseItem): Field[] {
     const variants = item.packages.filter((p) => p.isVariant);
     // The rest is measured in what the bottle says (cl); other units would only be more to choose from.
     const measured = others.find((u) => u.symbol === item.contentUnitSymbol) ?? (item.isRecipe ? others.find((u) => u.symbol === 'cl') ?? others[0] : undefined);
+    const isDrink = ['ml', 'cl', 'dl', 'l'].includes(measured?.symbol ?? '');
+    const pieceIcon = isDrink ? Wine : Box;
+    const sizeOf = (quantity?: number | null) => (quantity ? `${formatAmount(quantity)} ${item.contentUnitSymbol} each` : undefined);
+
     const loose: Field[] = measured ? [{
         key: 'measured',
-        label: measured.symbol,
+        title: item.isRecipe ? measured.symbol : `Opened ${item.unitSymbol}`,
+        hint: item.isRecipe ? undefined : 'What is left in them',
+        icon: isDrink ? GlassWater : Scale,
+        unit: measured.symbol,
         entry: { unitId: measured.id },
         inOwn: !item.isRecipe && item.contentQuantity ? 1 / item.contentQuantity : undefined,
     }] : [];
     // Each full bottle is one of the variants, if there are any.
     const pieces: Field[] = variants.length > 0
         ? variants.map((p) => ({
-            key: `p-${p.name}`,
-            label: `${p.name}${item.contentQuantity ? ` (${formatAmount(p.contentQuantity ?? item.contentQuantity)} ${item.contentUnitSymbol})` : ''}`,
-            entry: { package: p.name },
-            inOwn: p.quantity,
+            key: `p-${p.name}`, title: p.name, hint: sizeOf(p.contentQuantity ?? item.contentQuantity), icon: pieceIcon,
+            entry: { package: p.name }, inOwn: p.quantity,
         }))
-        : own ? [{ key: 'own', label: measured && !item.isRecipe ? `Full ${own.symbol}` : own.symbol, entry: { unitId: own.id }, inOwn: 1 }] : [];
-    const packages: Field[] = item.packages.filter((p) => !p.isVariant)
-        .map((p) => ({ key: `p-${p.name}`, label: `${p.name} (${formatAmount(p.quantity)} ${item.unitSymbol})`, entry: { package: p.name }, inOwn: p.quantity }));
+        : own ? [{
+            key: 'own',
+            ...(measured && !item.isRecipe ? { title: `Full ${own.symbol}`, hint: sizeOf(item.contentQuantity) } : { title: own.symbol, unit: own.symbol }),
+            icon: pieceIcon, entry: { unitId: own.id }, inOwn: 1,
+        }] : [];
+    const packages: Field[] = item.packages.filter((p) => !p.isVariant).map((p) => ({
+        key: `p-${p.name}`, title: p.name, hint: `${formatAmount(p.quantity)} ${item.unitSymbol} each`, icon: Package,
+        entry: { package: p.name }, inOwn: p.quantity,
+    }));
 
     // The main unit first: what is in the bottles if they have a size, otherwise the pieces. A mix is made in pieces.
     return item.isRecipe ? [...pieces, ...loose, ...packages] : [...loose, ...pieces, ...packages];
 }
+
+/** On a phone the keyboard would cover the window as soon as it opens. */
+const hasKeyboard = () => window.matchMedia('(pointer: fine)').matches;
 
 /** A warehouse the product can be counted in, with what is counted there so far. */
 export interface CountPlace {
@@ -92,8 +111,11 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
     const typed = fields.filter((f) => (values[f.key] ?? '').trim() !== '');
     const amountOf = (f: Field) => parseAmount(values[f.key]) ?? 0;
     const wrong = typed.filter((f) => parseAmount(values[f.key]) === null && !/^0+$/.test(values[f.key].trim()));
-    const adding = typed.length > 0 && wrong.length === 0 && typed.every((f) => f.inOwn !== undefined)
-        ? describeAmount(item, Number(typed.reduce((sum, f) => sum + amountOf(f) * f.inOwn!, 0).toFixed(6))) : null;
+    const sum = typed.length > 0 && wrong.length === 0 && typed.every((f) => f.inOwn !== undefined)
+        ? Number(typed.reduce((all, f) => all + amountOf(f) * f.inOwn!, 0).toFixed(6)) : null;
+    const adding = sum === null ? null : describeAmount(item, sum);
+    const content = sum === null ? '' : contentOf(item, sum);
+    const size = item.contentQuantity ? `${formatAmount(item.contentQuantity)} ${item.contentUnitSymbol} / ${item.unitSymbol}` : undefined;
     const entries = inventory?.entries.filter((e) => e.productId === item.id) ?? [];
     const enteredItself = inventory ? entries.some((e) => !e.fromRecipe) : place.counted;
 
@@ -139,7 +161,7 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
                 <div className="min-w-0">
                     <p className="break-words text-lg font-semibold text-gray-900">{item.name}{scanned?.isVariant && ` · ${scanned.name}`}</p>
                     <p className="text-sm text-gray-500">
-                        {[item.typeName, item.contentQuantity && `${formatAmount(item.contentQuantity)} ${item.contentUnitSymbol} / ${item.unitSymbol}`].filter(Boolean).join(' · ')}
+                        {[item.typeName, size].filter(Boolean).join(' · ')}
                     </p>
                     {item.isRecipe && <p className="text-sm text-gray-500">Counted as what is in it: {item.parts}.</p>}
                 </div>
@@ -172,26 +194,32 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
                 </p>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-4 sm:space-y-3">
                 {fields.map((f) => (
-                    <label key={f.key} className={formLabel}>
-                        {f.label}
-                        <input
-                            inputMode="decimal"
-                            autoFocus={f.key === first}
-                            placeholder="0"
-                            value={values[f.key] ?? ''}
-                            onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                            aria-invalid={wrong.includes(f)}
-                            className={`${formInput} text-lg! ${wrong.includes(f) ? 'border-red-400!' : ''}`}
-                        />
-                    </label>
+                    <AmountField
+                        key={f.key}
+                        title={f.title}
+                        hint={f.hint}
+                        icon={f.icon}
+                        unit={f.unit}
+                        product={item.name}
+                        detail={size}
+                        value={values[f.key] ?? ''}
+                        wrong={wrong.includes(f)}
+                        autoFocus={f.key === first && hasKeyboard()}
+                        onChange={(value) => setValues((v) => ({ ...v, [f.key]: value }))}
+                    />
                 ))}
             </div>
             {typed.length > 0 && (
                 <div role="status" className="rounded-xl bg-brand-50 px-4 py-3">
                     <p className="text-sm text-gray-600">Adding to {place.name}</p>
-                    {adding && <p className="text-xl font-semibold text-brand-700">{adding.main}{adding.also && <span className="text-sm font-normal text-gray-500"> · {adding.also}</span>}</p>}
+                    {adding && (
+                        <p className="flex items-baseline justify-between gap-4 tabular-nums">
+                            <span className="text-2xl font-bold text-brand-800">{adding.main}</span>
+                            <span className="text-gray-500">{adding.also ?? (content !== adding.main ? content : '')}</span>
+                        </p>
+                    )}
                 </div>
             )}
 
