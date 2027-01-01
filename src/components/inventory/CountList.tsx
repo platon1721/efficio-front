@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { Check, ChevronRight, ClipboardList, Plus, ScanBarcode } from 'lucide-react';
 import type { WarehouseItem } from '../../types/api';
@@ -69,7 +70,8 @@ export function CountList({ tenantId, products, recipes, others = [], othersTitl
         if (path) goTo('');
     };
     const open = (item: WarehouseItem, code?: string) => {
-        onOpen(item, code);
+        // At once: a phone opens its keyboard only for a field that gets the focus during the tap itself.
+        flushSync(() => onOpen(item, code));
         setSearch('');
     };
 

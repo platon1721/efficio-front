@@ -23,11 +23,11 @@ export function FormDialog({ title, dirty, canSave, saving, onSave, onClose, sav
     children: ReactNode;
 }) {
     return (
-        <Overlay onDismiss={onClose} dirty={dirty && !readOnly}>
+        <Overlay onDismiss={onClose} dirty={dirty && !readOnly} aboveKeyboard>
             <form
                 role="dialog"
                 aria-label={title}
-                className={`flex max-h-[90vh] w-full flex-col rounded-2xl bg-white shadow-xl ${wide ? 'max-w-2xl' : 'max-w-md'}`}
+                className={`flex max-h-[min(90vh,100%)] w-full flex-col rounded-2xl bg-white shadow-xl ${wide ? 'max-w-2xl' : 'max-w-md'}`}
                 onSubmit={(e) => { e.preventDefault(); if (canSave && !saving && !readOnly) onSave(); }}
             >
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">

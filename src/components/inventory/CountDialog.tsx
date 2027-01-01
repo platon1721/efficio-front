@@ -64,9 +64,6 @@ function fieldsOf(item: WarehouseItem): Field[] {
     return item.isRecipe ? [...pieces, ...loose, ...packages] : [...loose, ...pieces, ...packages];
 }
 
-/** On a phone the keyboard would cover the window as soon as it opens. */
-const hasKeyboard = () => window.matchMedia('(pointer: fine)').matches;
-
 /** A warehouse the product can be counted in, with what is counted there so far. */
 export interface CountPlace {
     /** The inventory of that warehouse. */
@@ -206,7 +203,7 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
                         detail={size}
                         value={values[f.key] ?? ''}
                         wrong={wrong.includes(f)}
-                        autoFocus={f.key === first && hasKeyboard()}
+                        autoFocus={f.key === first}
                         onChange={(value) => setValues((v) => ({ ...v, [f.key]: value }))}
                     />
                 ))}
