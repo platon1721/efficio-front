@@ -280,6 +280,8 @@ export interface ProductPackage {
     quantity: number;
     /** One piece with a name of its own, not several together. */
     isVariant: boolean;
+    /** In an inventory the variant has a field of its own. Otherwise it is counted as the product. */
+    countSeparately: boolean;
     /** How much one of the variant holds, when not the same as the product. */
     contentQuantity?: number | null;
     imageVersion?: string | null;

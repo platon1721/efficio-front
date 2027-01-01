@@ -28,6 +28,7 @@ interface Field {
 function fieldsOf(item: WarehouseItem): Field[] {
     const [own, ...others] = item.units;
     const variants = item.packages.filter((p) => p.isVariant);
+    const separate = variants.filter((p) => p.countSeparately);
     // The rest is measured in what the bottle says (cl); other units would only be more to choose from.
     const measured = others.find((u) => u.symbol === item.contentUnitSymbol) ?? (item.isRecipe ? others.find((u) => u.symbol === 'cl') ?? others[0] : undefined);
     const sizeOf = (quantity?: number | null) => (quantity ? `${formatAmount(quantity)} ${item.contentUnitSymbol}` : undefined);
@@ -39,18 +40,19 @@ function fieldsOf(item: WarehouseItem): Field[] {
         entry: { unitId: measured.id },
         inOwn: !item.isRecipe && item.contentQuantity ? 1 / item.contentQuantity : undefined,
     }] : [];
-    // Each full bottle is one of the variants, if there are any.
-    const pieces: Field[] = variants.length > 0
-        ? variants.map((p) => ({
-            key: `p-${p.name}`, title: p.name, hint: sizeOf(p.contentQuantity ?? item.contentQuantity),
-            entry: { package: p.name }, inOwn: p.quantity,
-        }))
-        : own ? [{
+    // The product itself stands for every variant that isn't counted separately.
+    const pieces: Field[] = [
+        ...(own && (variants.length === 0 || separate.length < variants.length) ? [{
             key: 'own',
             title: own.symbol,
             ...(measured && !item.isRecipe ? { hint: sizeOf(item.contentQuantity) } : { unit: own.symbol }),
             entry: { unitId: own.id }, inOwn: 1,
-        }] : [];
+        }] : []),
+        ...separate.map((p) => ({
+            key: `p-${p.name}`, title: p.name, hint: sizeOf(p.contentQuantity ?? item.contentQuantity),
+            entry: { package: p.name }, inOwn: p.quantity,
+        })),
+    ];
     const packages: Field[] = item.packages.filter((p) => !p.isVariant).map((p) => ({
         key: `p-${p.name}`, title: p.name, hint: `${formatAmount(p.quantity)} ${item.unitSymbol}`,
         entry: { package: p.name }, inOwn: p.quantity,
@@ -87,7 +89,7 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
     const queryClient = useQueryClient();
     const fields = fieldsOf(item);
     const scanned = packageOf(item, code);
-    const first = scanned ? `p-${scanned.name}` : fields[0]?.key;
+    const first = !scanned ? fields[0]?.key : scanned.isVariant && !scanned.countSeparately ? 'own' : `p-${scanned.name}`;
     const [placeId, setPlaceId] = useState(() =>
         (places.find((p) => p.inventoryId === suggested && (!p.adds || places.every((x) => x.adds))) ?? places.find((p) => !p.counted && !p.adds) ?? places.find((p) => !p.adds) ?? places[0]).inventoryId);
     const [values, setValues] = useState<Record<string, string>>({});

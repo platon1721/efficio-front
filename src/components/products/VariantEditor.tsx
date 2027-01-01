@@ -3,7 +3,7 @@ import type { Product } from '../../types/api';
 import { formInput } from '../ui';
 import { BarcodeInput } from './BarcodeInput';
 import { PictureField } from './PictureField';
-import { newVariant, type VariantLine } from './packages';
+import { hasOwnSize, newVariant, type VariantLine } from './packages';
 
 /** Flavours and bottle sizes that go under one product: each has a barcode, their amounts are added up. */
 export function VariantEditor({ tenantId, product, lines, onChange, size, readOnly }: {
@@ -22,7 +22,7 @@ export function VariantEditor({ tenantId, product, lines, onChange, size, readOn
             <div className="flex items-center justify-between gap-3">
                 <div>
                     <p className="text-sm font-medium text-gray-700">Variants <span className="font-normal text-gray-400">(optional)</span></p>
-                    <p className="text-xs text-gray-500">Flavours or bottle sizes that go under this product. They are counted apart and added up.</p>
+                    <p className="text-xs text-gray-500">Flavours or bottle sizes that go under this product.</p>
                 </div>
                 <button type="button" aria-label="Add variant" onClick={() => onChange([...lines, newVariant()])} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:hidden">
                     <Plus className="h-4 w-4" /> Add
@@ -72,6 +72,16 @@ export function VariantEditor({ tenantId, product, lines, onChange, size, readOn
                                         onChange={(barcode) => change(line.key, { barcode })}
                                         className="min-w-full"
                                     />
+                                    <label className="flex items-center gap-2 text-sm text-gray-700 has-disabled:text-gray-500">
+                                        <input
+                                            type="checkbox"
+                                            checked={line.countSeparately || hasOwnSize(line, size?.amount)}
+                                            disabled={hasOwnSize(line, size?.amount)}
+                                            onChange={(e) => change(line.key, { countSeparately: e.target.checked })}
+                                            className="h-4 w-4 rounded border-gray-300 accent-brand-600"
+                                        />
+                                        Count separately
+                                    </label>
                                 </div>
                                 <button type="button" aria-label={`Remove ${name}`} onClick={() => onChange(lines.filter((l) => l.key !== line.key))} className="mt-1 rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:hidden">
                                     <Trash2 className="h-4 w-4" />

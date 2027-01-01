@@ -45,7 +45,7 @@ function initialFields(product: Product | undefined, units: Unit[]): Fields {
         recipe: product?.components.map((c) => ({ productId: c.productId, amount: formatAmount(c.quantity), unitId: c.unitId })) ?? [],
         packages: product?.packages.filter((p) => !p.isVariant).map((p) => ({ key: p.name, name: p.name, amount: formatAmount(p.quantity), barcode: p.barcode ?? '' })) ?? [],
         variants: product?.packages.filter((p) => p.isVariant).map((p) => ({
-            key: p.name, name: p.name, savedName: p.name, size: p.contentQuantity ? formatAmount(p.contentQuantity) : '', barcode: p.barcode ?? '', imageVersion: p.imageVersion,
+            key: p.name, name: p.name, savedName: p.name, size: p.contentQuantity ? formatAmount(p.contentQuantity) : '', countSeparately: p.countSeparately, barcode: p.barcode ?? '', imageVersion: p.imageVersion,
         })) ?? [],
     };
 }
@@ -114,10 +114,10 @@ export function ProductDialog({ tenantId, kind, product, products, types, units,
             components: made ? f.recipe.map((l) => ({ productId: l.productId, quantity: parseAmount(l.amount)!, unitId: l.unitId })) : [],
             packages: made ? [] : [
                 ...variants.map((v) => ({
-                    name: v.name.trim(), quantity: 1, isVariant: true, contentQuantity: holds ? parseAmount(v.size) : null,
+                    name: v.name.trim(), quantity: 1, isVariant: true, countSeparately: v.countSeparately, contentQuantity: holds ? parseAmount(v.size) : null,
                     imageVersion: v.picture === null ? null : v.imageVersion, barcode: v.barcode.trim() || null,
                 })),
-                ...f.packages.map((p) => ({ name: p.name.trim(), quantity: parseAmount(p.amount)!, isVariant: false, barcode: p.barcode.trim() || null })),
+                ...f.packages.map((p) => ({ name: p.name.trim(), quantity: parseAmount(p.amount)!, isVariant: false, countSeparately: false, barcode: p.barcode.trim() || null })),
             ],
         };
     };

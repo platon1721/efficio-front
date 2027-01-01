@@ -23,6 +23,7 @@ export interface VariantLine {
     name: string;
     /** How much one holds; empty when the same as the product. */
     size: string;
+    countSeparately: boolean;
     barcode: string;
     /** The picture it has. */
     imageVersion?: string | null;
@@ -32,7 +33,13 @@ export interface VariantLine {
     picture?: Blob | null;
 }
 
-export const newVariant = (): VariantLine => ({ key: Math.random().toString(36).slice(2, 10), name: '', size: '', barcode: '' });
+export const newVariant = (): VariantLine => ({ key: Math.random().toString(36).slice(2, 10), name: '', size: '', countSeparately: false, barcode: '' });
+
+/** One of another size is always counted by itself: as the product it would be taken for the usual size. */
+export function hasOwnSize(line: VariantLine, productSize?: string) {
+    const size = parseAmount(line.size);
+    return productSize !== undefined && size !== null && size !== parseAmount(productSize);
+}
 
 /** Every variant needs a name of its own, which no package has either. */
 export const variantsComplete = (lines: VariantLine[], packages: PackageLine[]) =>
