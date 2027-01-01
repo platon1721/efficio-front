@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { Calculator as CalculatorIcon, Minus, Plus, type LucideIcon } from 'lucide-react';
+import { Calculator as CalculatorIcon, Minus, Plus } from 'lucide-react';
 import { formatAmount, parseAmount } from '../../utils/numbers';
 import { Calculator } from './Calculator';
 
 /** A row for one amount. Things counted one by one have − and +, the main unit has a calculator. */
-export function AmountField({ title, hint, icon: Icon, unit, product, detail, value, wrong, autoFocus, onChange }: {
+export function AmountField({ title, hint, unit, product, detail, value, wrong, autoFocus, onChange }: {
     title: string;
     hint?: string;
-    icon: LucideIcon;
     /** The main unit: measured or added up. Without it the field counts whole ones. */
     unit?: string;
     product: string;
@@ -37,18 +36,13 @@ export function AmountField({ title, hint, icon: Icon, unit, product, detail, va
 
     return (
         <div className="gap-4 sm:flex sm:items-center">
-            <div className="mb-1.5 flex min-w-0 flex-1 items-center gap-2.5 sm:mb-0">
-                <Icon className="h-5 w-5 shrink-0 text-gray-500" />
-                <div className="min-w-0">
-                    <p className="break-words text-sm font-semibold text-gray-900">{title}</p>
-                    {hint && <p className="text-xs text-gray-500">{hint}</p>}
-                </div>
-            </div>
+            <p className="mb-1.5 min-w-0 flex-1 break-words text-sm font-semibold text-gray-900 sm:mb-0">
+                {title}{hint && <span className="font-normal text-gray-500"> ({hint})</span>}
+            </p>
             <div className={`flex items-center overflow-hidden rounded-xl border bg-white focus-within:ring-4 focus-within:ring-brand-100 sm:w-52 sm:shrink-0 ${wrong ? 'border-red-400' : 'border-gray-300 focus-within:border-brand-500'}`}>
                 {unit ? (
                     <>
                         {input}
-                        <span className="shrink-0 pr-3 text-sm text-gray-500">{unit}</span>
                         <button type="button" aria-label={`Calculator for ${title}`} title="Calculator" onClick={() => setCalculating(true)} className={`${button} border-l border-gray-200 text-brand-600!`}>
                             <CalculatorIcon className="h-5 w-5" />
                         </button>

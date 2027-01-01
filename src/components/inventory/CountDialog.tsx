@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Box, GlassWater, Package, Scale, Trash2, Warehouse as WarehouseIcon, Wine, type LucideIcon } from 'lucide-react';
+import { Trash2, Warehouse as WarehouseIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { getApiError } from '../../api/client';
 import { inventoriesApi } from '../../api/warehouses';
@@ -18,7 +18,6 @@ interface Field {
     key: string;
     title: string;
     hint?: string;
-    icon: LucideIcon;
     /** The main unit, added up on a calculator. The others are counted one by one. */
     unit?: string;
     entry: Omit<CountEntry, 'quantity'>;
@@ -31,15 +30,11 @@ function fieldsOf(item: WarehouseItem): Field[] {
     const variants = item.packages.filter((p) => p.isVariant);
     // The rest is measured in what the bottle says (cl); other units would only be more to choose from.
     const measured = others.find((u) => u.symbol === item.contentUnitSymbol) ?? (item.isRecipe ? others.find((u) => u.symbol === 'cl') ?? others[0] : undefined);
-    const isDrink = ['ml', 'cl', 'dl', 'l'].includes(measured?.symbol ?? '');
-    const pieceIcon = isDrink ? Wine : Box;
-    const sizeOf = (quantity?: number | null) => (quantity ? `${formatAmount(quantity)} ${item.contentUnitSymbol} each` : undefined);
+    const sizeOf = (quantity?: number | null) => (quantity ? `${formatAmount(quantity)} ${item.contentUnitSymbol}` : undefined);
 
     const loose: Field[] = measured ? [{
         key: 'measured',
-        title: item.isRecipe ? measured.symbol : `Opened ${item.unitSymbol}`,
-        hint: item.isRecipe ? undefined : 'What is left in them',
-        icon: isDrink ? GlassWater : Scale,
+        title: measured.symbol,
         unit: measured.symbol,
         entry: { unitId: measured.id },
         inOwn: !item.isRecipe && item.contentQuantity ? 1 / item.contentQuantity : undefined,
@@ -47,16 +42,17 @@ function fieldsOf(item: WarehouseItem): Field[] {
     // Each full bottle is one of the variants, if there are any.
     const pieces: Field[] = variants.length > 0
         ? variants.map((p) => ({
-            key: `p-${p.name}`, title: p.name, hint: sizeOf(p.contentQuantity ?? item.contentQuantity), icon: pieceIcon,
+            key: `p-${p.name}`, title: p.name, hint: sizeOf(p.contentQuantity ?? item.contentQuantity),
             entry: { package: p.name }, inOwn: p.quantity,
         }))
         : own ? [{
             key: 'own',
-            ...(measured && !item.isRecipe ? { title: `Full ${own.symbol}`, hint: sizeOf(item.contentQuantity) } : { title: own.symbol, unit: own.symbol }),
-            icon: pieceIcon, entry: { unitId: own.id }, inOwn: 1,
+            title: own.symbol,
+            ...(measured && !item.isRecipe ? { hint: sizeOf(item.contentQuantity) } : { unit: own.symbol }),
+            entry: { unitId: own.id }, inOwn: 1,
         }] : [];
     const packages: Field[] = item.packages.filter((p) => !p.isVariant).map((p) => ({
-        key: `p-${p.name}`, title: p.name, hint: `${formatAmount(p.quantity)} ${item.unitSymbol} each`, icon: Package,
+        key: `p-${p.name}`, title: p.name, hint: `${formatAmount(p.quantity)} ${item.unitSymbol}`,
         entry: { package: p.name }, inOwn: p.quantity,
     }));
 
@@ -197,7 +193,6 @@ export function CountDialog({ tenantId, item, code, places, suggested, onChange,
                         key={f.key}
                         title={f.title}
                         hint={f.hint}
-                        icon={f.icon}
                         unit={f.unit}
                         product={item.name}
                         detail={size}
